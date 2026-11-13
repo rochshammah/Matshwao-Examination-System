@@ -3,13 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Matshwao examination management platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication and application identity
+  - name: dashboard
+    description: Role-scoped dashboard summaries and activity
+  - name: schools
+    description: School administration
+  - name: users
+    description: Platform and school user administration
+  - name: notifications
+    description: User notifications
 paths:
   /healthz:
     get:
@@ -24,7 +34,359 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /auth/me:
+    get:
+      operationId: getCurrentUser
+      tags: [auth]
+      summary: Get the signed-in application user
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Current user and effective role
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /auth/claim-initial-admin:
+    post:
+      operationId: claimInitialAdmin
+      tags: [auth]
+      summary: Claim the configured first platform administrator account
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Initial administrator claim result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get a role-scoped dashboard summary
+      security:
+        - clerkSession: []
+      responses:
+        "200":
+          description: Dashboard summary for the current user's scope
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /dashboard/activity:
+    get:
+      operationId: getDashboardActivity
+      tags: [dashboard]
+      summary: Get recent activity in the current user's scope
+      security:
+        - clerkSession: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        "200":
+          description: Recent audit activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /schools:
+    get:
+      operationId: getSchools
+      tags: [schools]
+      summary: List schools available to the current user
+      security:
+        - clerkSession: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/SchoolStatus"
+      responses:
+        "200":
+          description: School list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/School"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createSchool
+      tags: [schools]
+      summary: Create a school
+      security:
+        - clerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolInput"
+      responses:
+        "201":
+          description: School created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/School"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /schools/{schoolId}/status:
+    patch:
+      operationId: updateSchoolStatus
+      tags: [schools]
+      summary: Suspend or reactivate a school
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolStatusUpdate"
+      responses:
+        "200":
+          description: Updated school
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/School"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /schools/{schoolId}/members:
+    post:
+      operationId: inviteSchoolMember
+      tags: [users]
+      summary: Invite a school member with a school-scoped role
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SchoolMemberInviteInput"
+      responses:
+        "201":
+          description: Invitation created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SchoolMemberInvite"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: A user or pending invitation already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /users:
+    get:
+      operationId: getUsers
+      tags: [users]
+      summary: List users within the current user's permitted scope
+      security:
+        - clerkSession: []
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 120
+        - name: status
+          in: query
+          schema:
+            $ref: "#/components/schemas/UserStatus"
+        - name: schoolId
+          in: query
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: User list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ManagedUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /users/{userId}/status:
+    patch:
+      operationId: updateUserStatus
+      tags: [users]
+      summary: Activate, suspend, or deactivate an account
+      security:
+        - clerkSession: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserStatusUpdate"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ManagedUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /notifications:
+    get:
+      operationId: getNotifications
+      tags: [notifications]
+      summary: List notifications for the current user
+      security:
+        - clerkSession: []
+      parameters:
+        - name: unreadOnly
+          in: query
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Current user's notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+  /notifications/{notificationId}/read:
+    patch:
+      operationId: markNotificationRead
+      tags: [notifications]
+      summary: Mark the current user's notification as read
+      security:
+        - clerkSession: []
+      parameters:
+        - name: notificationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Updated notification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
+  securitySchemes:
+    clerkSession:
+      type: apiKey
+      in: cookie
+      name: __session
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: A valid sign-in session is required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: The signed-in user lacks permission
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: The requested record was not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
     HealthStatus:
       type: object
@@ -33,4 +395,137 @@ components:
           type: string
       required:
         - status
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required: [error]
+    UserRole:
+      type: string
+      enum: [platform_admin, super_teacher, teacher, hod]
+    UserStatus:
+      type: string
+      enum: [pending, active, suspended, deactivated]
+    SchoolStatus:
+      type: string
+      enum: [active, suspended]
+    School:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        slug: { type: string }
+        status: { $ref: "#/components/schemas/SchoolStatus" }
+        timezone: { type: string }
+        createdAt: { type: string, format: date-time }
+        memberCount: { type: integer }
+      required: [id, name, slug, status, timezone, createdAt, memberCount]
+    SchoolInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 160 }
+        slug:
+          type: string
+          minLength: 2
+          maxLength: 80
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        timezone: { type: string, minLength: 1, maxLength: 80 }
+      required: [name, slug, timezone]
+    SchoolStatusUpdate:
+      type: object
+      properties:
+        status: { $ref: "#/components/schemas/SchoolStatus" }
+      required: [status]
+    Membership:
+      type: object
+      properties:
+        schoolId: { type: string, format: uuid }
+        schoolName: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+      required: [schoolId, schoolName, role]
+    CurrentUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        status: { $ref: "#/components/schemas/UserStatus" }
+        platformRole: { type: ["string", "null"], enum: [platform_admin, null] }
+        memberships:
+          type: array
+          items: { $ref: "#/components/schemas/Membership" }
+      required: [id, email, fullName, status, platformRole, memberships]
+    ManagedUser:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        status: { $ref: "#/components/schemas/UserStatus" }
+        platformRole: { type: ["string", "null"], enum: [platform_admin, null] }
+        memberships:
+          type: array
+          items: { $ref: "#/components/schemas/Membership" }
+        createdAt: { type: string, format: date-time }
+        lastSeenAt: { type: ["string", "null"], format: date-time }
+      required: [id, email, fullName, status, platformRole, memberships, createdAt, lastSeenAt]
+    UserStatusUpdate:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, suspended, deactivated]
+      required: [status]
+    SchoolMemberInviteInput:
+      type: object
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        fullName: { type: string, minLength: 2, maxLength: 160 }
+        role:
+          type: string
+          enum: [super_teacher, teacher, hod]
+      required: [email, fullName, role]
+    SchoolMemberInvite:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        role: { $ref: "#/components/schemas/UserRole" }
+        schoolId: { type: string, format: uuid }
+        status: { type: string, enum: [pending, active] }
+        createdAt: { type: string, format: date-time }
+      required: [id, email, fullName, role, schoolId, status, createdAt]
+    DashboardSummary:
+      type: object
+      properties:
+        role: { $ref: "#/components/schemas/UserRole" }
+        schoolCount: { type: integer }
+        activeSchoolCount: { type: integer }
+        userCount: { type: integer }
+        pendingAccountCount: { type: integer }
+        unreadNotificationCount: { type: integer }
+        generatedAt: { type: string, format: date-time }
+      required: [role, schoolCount, activeSchoolCount, userCount, pendingAccountCount, unreadNotificationCount, generatedAt]
+    ActivityItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string }
+        targetType: { type: string }
+        targetName: { type: ["string", "null"] }
+        actorName: { type: ["string", "null"] }
+        schoolName: { type: ["string", "null"] }
+        createdAt: { type: string, format: date-time }
+      required: [id, action, targetType, targetName, actorName, schoolName, createdAt]
+    Notification:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        body: { type: string }
+        readAt: { type: ["string", "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+      required: [id, title, body, readAt, createdAt]
 

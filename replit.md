@@ -1,6 +1,6 @@
-# [Project name]
+# Matshwao
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Matshwao is a multi-school examination management system for Botswana schools, beginning with Diphetogo Primary School.
 
 ## Run & Operate
 
@@ -22,23 +22,35 @@ _Replace the heading above with the project's name, and this line with one sente
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/matshwao` — React application
+- `artifacts/api-server` — shared Express API, Clerk middleware, and routes
+- `lib/api-spec/openapi.yaml` — API contract source of truth
+- `lib/db/src/schema/` — PostgreSQL / Drizzle schema
+- `PROJECT_SPEC.md` — product requirements and access rules
+- `DATABASE_SCHEMA.md` — schema relationships and constraints
+- `API_DOCUMENTATION.md` — endpoints and permissions
+- `BUILD_PROGRESS.md` — completed work, verification status, and next phase
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Clerk owns authentication, password reset, verification, and web sessions; Matshwao enforces application roles in the API.
+- Roles are global only for platform administrators; school roles live on school memberships.
+- Pending sign-ups have no access until a verified invitation or the configured first-admin claim activates them.
+- The existing workspace uses Drizzle; preserve that database layer instead of introducing a second ORM.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+Phase 1 provides secure sign-in, school/user administration, scoped dashboards, audit activity, and user notifications. Academic records and marks entry are later phases.
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+Build in phases; do not implement future academic features prematurely, replace working functionality, or use mock data as a substitute for real behavior. Keep project and database documentation current.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Set `INITIAL_PLATFORM_ADMIN_EMAIL` through the environment/secrets flow before claiming the first platform administrator.
+- Development seed command: `NODE_ENV=development pnpm --filter @workspace/db run seed:development`. It seeds only Diphetogo Primary School and its settings.
+- Update `lib/api-spec/openapi.yaml` before route/client contract changes, then rerun API codegen.
 
 ## Pointers
 

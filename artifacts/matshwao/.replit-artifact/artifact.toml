@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Matshwao"
+description = "A multi-school examination management platform for Botswana schools, beginning with Diphetogo Primary School. Phase 1 establishes secure sign-in, school-scoped roles, administration, and the responsive application shell."
+version = "1.0.0"
+id = "artifacts/matshwao"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 26121
+
+[services.development]
+run = "pnpm --filter @workspace/matshwao run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/matshwao", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/matshwao/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "26121"
+BASE_PATH = "/"
