@@ -11,12 +11,19 @@
 - Built the Phase 1 responsive frontend with role-aware navigation, dashboards, school and user administration, activity, notifications, and Clerk sign-in/sign-up.
 - Added unit tests for the school-scope and account-status authorization rules.
 
-## Outstanding
+## Verification completed
 
-- Verify backend typechecking, database schema push, seed, and unit tests.
-- Restart the API and web workflows and inspect the running preview and logs.
-- Configure `INITIAL_PLATFORM_ADMIN_EMAIL` before claiming the first platform administrator.
-- Deploy configuration for Vercel, Render, and Neon is not part of this phase.
+- Full workspace TypeScript check passed.
+- API authorization unit tests passed: 6/6.
+- Development database schema push and initial-school seed completed.
+- API and web workflows are running; `/api/healthz` returns healthy.
+- Public landing page was visually checked, and unauthenticated `/api/auth/me` correctly returns 401.
+
+## Remaining setup and limits
+
+- Set `INITIAL_PLATFORM_ADMIN_EMAIL` to a verified address before claiming the first platform administrator.
+- Signed-in role-specific screens and Clerk invitation acceptance still need a real account to verify.
+- Vercel, Render, and Neon deployment configuration is outside Phase 1.
 
 ## Known decisions and limits
 
@@ -26,5 +33,5 @@
 
 ## Next recommended phase
 
-Complete the verification items above, then implement school academic setup (students, classes, and subjects) as a separate phase before examinations and marks entry.
+After first-admin setup and signed-in verification, implement school academic setup (students, classes, and subjects) as a separate phase before examinations and marks entry.
 
