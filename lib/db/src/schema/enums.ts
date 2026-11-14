@@ -17,6 +17,35 @@ export const schoolRoleEnum = pgEnum("school_role", [
 
 export const schoolStatusEnum = pgEnum("school_status", ["active", "suspended"]);
 
+export const academicYearStatusEnum = pgEnum("academic_year_status", [
+  "active",
+  "closed",
+]);
+
+export const gradeCodeEnum = pgEnum("grade_code", [
+  "A",
+  "B",
+  "C",
+  "D",
+  "E",
+  "F",
+  "G",
+  "H",
+  "I",
+  "J",
+  "K",
+  "L",
+  "M",
+  "N",
+  "O",
+  "P",
+  "Q",
+  "R",
+  "S",
+  "T",
+  "U",
+]);
+
 export const invitationStatusEnum = pgEnum("invitation_status", [
   "pending",
   "accepted",

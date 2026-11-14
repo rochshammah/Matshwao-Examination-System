@@ -25,3 +25,4 @@ export * from "./school-settings";
 export * from "./invitations";
 export * from "./audit-logs";
 export * from "./notifications";
+export * from "./academic";

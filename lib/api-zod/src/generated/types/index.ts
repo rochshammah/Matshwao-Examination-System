@@ -6,18 +6,32 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './academicConfiguration';
+export * from './academicStandard';
+export * from './academicYear';
+export * from './academicYearInput';
+export * from './academicYearStatus';
 export * from './activityItem';
 export * from './badRequestResponse';
+export * from './class';
+export * from './classCode';
+export * from './classStatusUpdate';
 export * from './currentUser';
 export * from './currentUserPlatformRole';
 export * from './dashboardSummary';
+export * from './department';
+export * from './departmentAssignmentUpdate';
 export * from './error';
 export * from './forbiddenResponse';
 export * from './getDashboardActivityParams';
 export * from './getNotificationsParams';
 export * from './getSchoolsParams';
 export * from './getUsersParams';
+export * from './gradeBoundariesUpdate';
+export * from './gradeBoundary';
+export * from './gradeCode';
 export * from './healthStatus';
+export * from './hodCandidate';
 export * from './managedUser';
 export * from './managedUserPlatformRole';
 export * from './membership';
@@ -31,6 +45,10 @@ export * from './schoolMemberInviteInputRole';
 export * from './schoolMemberInviteStatus';
 export * from './schoolStatus';
 export * from './schoolStatusUpdate';
+export * from './subject';
+export * from './subjectInput';
+export * from './subjectStandard';
+export * from './subjectStandardInput';
 export * from './unauthorizedResponse';
 export * from './userRole';
 export * from './userStatus';

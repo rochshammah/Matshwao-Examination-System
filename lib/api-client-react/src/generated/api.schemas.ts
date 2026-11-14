@@ -197,6 +197,201 @@ export interface ActivityItem {
   createdAt: string;
 }
 
+export interface Department {
+  id: string;
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  minimumStandard: number;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  maximumStandard: number;
+  /** @nullable */
+  headOfDepartmentUserId: string | null;
+  /** @nullable */
+  headOfDepartmentName: string | null;
+}
+
+export interface HodCandidate {
+  id: string;
+  fullName: string;
+  email: string;
+}
+
+export type ClassCode = typeof ClassCode[keyof typeof ClassCode];
+
+
+export const ClassCode = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+} as const;
+
+export interface Class {
+  id: string;
+  code: ClassCode;
+  isActive: boolean;
+}
+
+export interface AcademicStandard {
+  id: string;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  number: number;
+  departmentId: string;
+  departmentName: string;
+  classes: Class[];
+}
+
+export type AcademicYearStatus = typeof AcademicYearStatus[keyof typeof AcademicYearStatus];
+
+
+export const AcademicYearStatus = {
+  active: 'active',
+  closed: 'closed',
+} as const;
+
+export interface AcademicYear {
+  id: string;
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  status: AcademicYearStatus;
+  createdAt: string;
+}
+
+export interface AcademicYearInput {
+  /**
+     * @minLength 1
+     * @maxLength 80
+     */
+  name: string;
+  startsOn: string;
+  endsOn: string;
+  status: AcademicYearStatus;
+}
+
+export interface DepartmentAssignmentUpdate {
+  /** @nullable */
+  headOfDepartmentUserId: string | null;
+}
+
+export interface ClassStatusUpdate {
+  isActive: boolean;
+}
+
+export interface SubjectStandardInput {
+  standardId: string;
+  /**
+     * @maximum 999999.99
+     * @exclusiveMinimum 0
+     */
+  maximumMarks: number;
+}
+
+export interface SubjectStandard {
+  standardId: string;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  standardNumber: number;
+  /**
+     * @maximum 999999.99
+     * @exclusiveMinimum 0
+     */
+  maximumMarks: number;
+}
+
+export interface Subject {
+  id: string;
+  name: string;
+  /** @nullable */
+  code: string | null;
+  isActive: boolean;
+  isCapa: boolean;
+  includeInOverall: boolean;
+  standardSettings: SubjectStandard[];
+}
+
+export interface SubjectInput {
+  /**
+     * @minLength 1
+     * @maxLength 160
+     */
+  name: string;
+  /**
+     * @maxLength 32
+     * @nullable
+     */
+  code: string | null;
+  isActive: boolean;
+  isCapa: boolean;
+  includeInOverall: boolean;
+  /** @maxItems 7 */
+  standardSettings: SubjectStandardInput[];
+}
+
+export type GradeCode = typeof GradeCode[keyof typeof GradeCode];
+
+
+export const GradeCode = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+  D: 'D',
+  E: 'E',
+  F: 'F',
+  G: 'G',
+  H: 'H',
+  I: 'I',
+  J: 'J',
+  K: 'K',
+  L: 'L',
+  M: 'M',
+  N: 'N',
+  O: 'O',
+  P: 'P',
+  Q: 'Q',
+  R: 'R',
+  S: 'S',
+  T: 'T',
+  U: 'U',
+} as const;
+
+export interface GradeBoundary {
+  grade: GradeCode;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  minimumPercent: number;
+}
+
+export interface GradeBoundariesUpdate {
+  /**
+     * @minItems 21
+     * @maxItems 21
+     */
+  boundaries: GradeBoundary[];
+}
+
+export interface AcademicConfiguration {
+  schoolId: string;
+  departments: Department[];
+  hodCandidates: HodCandidate[];
+  standards: AcademicStandard[];
+  academicYears: AcademicYear[];
+  subjects: Subject[];
+  gradeBoundaries: GradeBoundary[];
+}
+
 export interface Notification {
   id: string;
   title: string;

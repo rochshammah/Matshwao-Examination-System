@@ -31,6 +31,7 @@ import {
   requirePlatformAdmin,
   requireSameOrigin,
 } from "../middlewares/appAuth";
+import { initializeSchoolAcademicDefaults } from "../lib/academicDefaults";
 import { serializeSchool } from "../lib/serializers";
 
 const router: IRouter = Router();
@@ -110,6 +111,7 @@ router.post(
           schoolId: createdSchool.id,
           timezone: createdSchool.timezone,
         });
+        await initializeSchoolAcademicDefaults(tx, createdSchool.id);
         await tx.insert(auditLogsTable).values({
           actorUserId: req.appUser!.id,
           schoolId: createdSchool.id,

@@ -18,6 +18,8 @@ tags:
     description: School administration
   - name: users
     description: Platform and school user administration
+  - name: academic
+    description: School departments, classes, years, subjects, and grading
   - name: notifications
     description: User notifications
 paths:
@@ -307,6 +309,267 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /academic/schools/{schoolId}/configuration:
+    get:
+      operationId: getAcademicConfiguration
+      tags: [academic]
+      summary: Get the academic configuration for a school
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: School-scoped academic configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicConfiguration" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /academic/schools/{schoolId}/departments/{departmentId}:
+    patch:
+      operationId: updateDepartmentAssignment
+      tags: [academic]
+      summary: Assign or remove a department HOD
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: departmentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DepartmentAssignmentUpdate" }
+      responses:
+        "200":
+          description: Updated academic configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicConfiguration" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /academic/schools/{schoolId}/classes/{classId}:
+    patch:
+      operationId: updateClassStatus
+      tags: [academic]
+      summary: Activate or deactivate a class
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: classId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClassStatusUpdate" }
+      responses:
+        "200":
+          description: Updated academic configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicConfiguration" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /academic/schools/{schoolId}/academic-years:
+    post:
+      operationId: createAcademicYear
+      tags: [academic]
+      summary: Create an academic year
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicYearInput" }
+      responses:
+        "201":
+          description: Updated academic configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicConfiguration" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /academic/schools/{schoolId}/academic-years/{academicYearId}:
+    patch:
+      operationId: updateAcademicYear
+      tags: [academic]
+      summary: Edit an academic year or its active status
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: academicYearId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AcademicYearInput" }
+      responses:
+        "200":
+          description: Updated academic configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicConfiguration" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /academic/schools/{schoolId}/subjects:
+    post:
+      operationId: createSubject
+      tags: [academic]
+      summary: Create a school-specific subject
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubjectInput" }
+      responses:
+        "201":
+          description: Updated academic configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicConfiguration" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          description: A subject with the same name already exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /academic/schools/{schoolId}/subjects/{subjectId}:
+    patch:
+      operationId: updateSubject
+      tags: [academic]
+      summary: Edit a subject and its standard assignments
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: subjectId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SubjectInput" }
+      responses:
+        "200":
+          description: Updated academic configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicConfiguration" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: A subject with the same name already exists
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /academic/schools/{schoolId}/grade-boundaries:
+    put:
+      operationId: updateGradeBoundaries
+      tags: [academic]
+      summary: Replace the school's complete grade scale
+      security:
+        - clerkSession: []
+      parameters:
+        - name: schoolId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GradeBoundariesUpdate" }
+      responses:
+        "200":
+          description: Updated academic configuration
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AcademicConfiguration" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
   /notifications:
     get:
       operationId: getNotifications
@@ -519,6 +782,152 @@ components:
         schoolName: { type: ["string", "null"] }
         createdAt: { type: string, format: date-time }
       required: [id, action, targetType, targetName, actorName, schoolName, createdAt]
+    Department:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        minimumStandard: { type: integer, minimum: 1, maximum: 7 }
+        maximumStandard: { type: integer, minimum: 1, maximum: 7 }
+        headOfDepartmentUserId: { type: ["string", "null"], format: uuid }
+        headOfDepartmentName: { type: ["string", "null"] }
+      required: [id, name, minimumStandard, maximumStandard, headOfDepartmentUserId, headOfDepartmentName]
+    HodCandidate:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        email: { type: string, format: email }
+      required: [id, fullName, email]
+    Class:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string, enum: [A, B, C] }
+        isActive: { type: boolean }
+      required: [id, code, isActive]
+    AcademicStandard:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: integer, minimum: 1, maximum: 7 }
+        departmentId: { type: string, format: uuid }
+        departmentName: { type: string }
+        classes:
+          type: array
+          items: { $ref: "#/components/schemas/Class" }
+      required: [id, number, departmentId, departmentName, classes]
+    AcademicYearStatus:
+      type: string
+      enum: [active, closed]
+    AcademicYear:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        status: { $ref: "#/components/schemas/AcademicYearStatus" }
+        createdAt: { type: string, format: date-time }
+      required: [id, name, startsOn, endsOn, status, createdAt]
+    AcademicYearInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date }
+        status: { $ref: "#/components/schemas/AcademicYearStatus" }
+      required: [name, startsOn, endsOn, status]
+    DepartmentAssignmentUpdate:
+      type: object
+      properties:
+        headOfDepartmentUserId: { type: ["string", "null"], format: uuid }
+      required: [headOfDepartmentUserId]
+    ClassStatusUpdate:
+      type: object
+      properties:
+        isActive: { type: boolean }
+      required: [isActive]
+    SubjectStandardInput:
+      type: object
+      properties:
+        standardId: { type: string, format: uuid }
+        maximumMarks: { type: number, exclusiveMinimum: 0, maximum: 999999.99 }
+      required: [standardId, maximumMarks]
+    SubjectStandard:
+      type: object
+      properties:
+        standardId: { type: string, format: uuid }
+        standardNumber: { type: integer, minimum: 1, maximum: 7 }
+        maximumMarks: { type: number, exclusiveMinimum: 0, maximum: 999999.99 }
+      required: [standardId, standardNumber, maximumMarks]
+    Subject:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        code: { type: ["string", "null"] }
+        isActive: { type: boolean }
+        isCapa: { type: boolean }
+        includeInOverall: { type: boolean }
+        standardSettings:
+          type: array
+          items: { $ref: "#/components/schemas/SubjectStandard" }
+      required: [id, name, code, isActive, isCapa, includeInOverall, standardSettings]
+    SubjectInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 160 }
+        code: { type: ["string", "null"], maxLength: 32 }
+        isActive: { type: boolean }
+        isCapa: { type: boolean }
+        includeInOverall: { type: boolean }
+        standardSettings:
+          type: array
+          maxItems: 7
+          items: { $ref: "#/components/schemas/SubjectStandardInput" }
+      required: [name, code, isActive, isCapa, includeInOverall, standardSettings]
+    GradeCode:
+      type: string
+      enum: [A, B, C, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U]
+    GradeBoundary:
+      type: object
+      properties:
+        grade: { $ref: "#/components/schemas/GradeCode" }
+        minimumPercent: { type: number, minimum: 0, maximum: 100 }
+      required: [grade, minimumPercent]
+    GradeBoundariesUpdate:
+      type: object
+      properties:
+        boundaries:
+          type: array
+          minItems: 21
+          maxItems: 21
+          items: { $ref: "#/components/schemas/GradeBoundary" }
+      required: [boundaries]
+    AcademicConfiguration:
+      type: object
+      properties:
+        schoolId: { type: string, format: uuid }
+        departments:
+          type: array
+          items: { $ref: "#/components/schemas/Department" }
+        hodCandidates:
+          type: array
+          items: { $ref: "#/components/schemas/HodCandidate" }
+        standards:
+          type: array
+          items: { $ref: "#/components/schemas/AcademicStandard" }
+        academicYears:
+          type: array
+          items: { $ref: "#/components/schemas/AcademicYear" }
+        subjects:
+          type: array
+          items: { $ref: "#/components/schemas/Subject" }
+        gradeBoundaries:
+          type: array
+          items: { $ref: "#/components/schemas/GradeBoundary" }
+      required: [schoolId, departments, hodCandidates, standards, academicYears, subjects, gradeBoundaries]
     Notification:
       type: object
       properties:

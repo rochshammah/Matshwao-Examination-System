@@ -18,6 +18,7 @@ import {
   ShieldCheck, Sun, Users, X, UserRoundPlus, Building2, RefreshCw,
 } from 'lucide-react';
 import { Link, Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
+import AcademicSetupPage from './pages/AcademicSetupPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 20_000, retry: 1, refetchOnWindowFocus: false } },
@@ -160,6 +161,7 @@ function AppShell({ children }: { children: ReactNode }) {
   const links = [
     { path: '/dashboard', title: 'Overview', icon: LayoutDashboard, show: true },
     { path: '/schools', title: 'Schools', icon: SchoolIcon, show: current.platformRole === 'platform_admin' },
+    { path: '/academic', title: 'Academic setup', icon: GraduationCap, show: current.platformRole === 'platform_admin' || current.memberships.some((membership) => membership.role === 'super_teacher') },
     { path: '/users', title: 'People', icon: Users, show: true },
     { path: '/activity', title: 'Activity', icon: Activity, show: true },
     { path: '/notifications', title: 'Notifications', icon: Bell, show: true },
@@ -396,6 +398,7 @@ function Router() {
     <Route path="/sign-up/*?" component={SignUpPage} />
     <Route path="/dashboard"><Protected><DashboardPage /></Protected></Route>
     <Route path="/schools"><Protected><SchoolsPage /></Protected></Route>
+    <Route path="/academic"><Protected><AcademicSetupPage /></Protected></Route>
     <Route path="/users"><Protected><UsersPage /></Protected></Route>
     <Route path="/activity"><Protected><ActivityPage /></Protected></Route>
     <Route path="/notifications"><Protected><NotificationsPage /></Protected></Route>

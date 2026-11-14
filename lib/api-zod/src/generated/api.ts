@@ -256,6 +256,717 @@ export const UpdateUserStatusResponse = zod.object({
 
 
 /**
+ * @summary Get the academic configuration for a school
+ */
+export const GetAcademicConfigurationParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const getAcademicConfigurationResponseDepartmentsItemMinimumStandardMax = 7;
+
+export const getAcademicConfigurationResponseDepartmentsItemMaximumStandardMax = 7;
+
+export const getAcademicConfigurationResponseStandardsItemNumberMax = 7;
+
+export const getAcademicConfigurationResponseSubjectsItemStandardSettingsItemStandardNumberMax = 7;
+
+export const getAcademicConfigurationResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const getAcademicConfigurationResponseSubjectsItemStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const getAcademicConfigurationResponseGradeBoundariesItemMinimumPercentMin = 0;
+export const getAcademicConfigurationResponseGradeBoundariesItemMinimumPercentMax = 100;
+
+
+
+export const GetAcademicConfigurationResponse = zod.object({
+  "schoolId": zod.string().uuid(),
+  "departments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "minimumStandard": zod.number().int().min(1).max(getAcademicConfigurationResponseDepartmentsItemMinimumStandardMax),
+  "maximumStandard": zod.number().int().min(1).max(getAcademicConfigurationResponseDepartmentsItemMaximumStandardMax),
+  "headOfDepartmentUserId": zod.string().uuid().nullable(),
+  "headOfDepartmentName": zod.string().nullable()
+})),
+  "hodCandidates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string().email()
+})),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int().min(1).max(getAcademicConfigurationResponseStandardsItemNumberMax),
+  "departmentId": zod.string().uuid(),
+  "departmentName": zod.string(),
+  "classes": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "code": zod.enum(['A', 'B', 'C']),
+  "isActive": zod.boolean()
+}))
+})),
+  "academicYears": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed']),
+  "createdAt": zod.coerce.date()
+})),
+  "subjects": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "code": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(getAcademicConfigurationResponseSubjectsItemStandardSettingsItemStandardNumberMax),
+  "maximumMarks": zod.number().gt(getAcademicConfigurationResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin).max(getAcademicConfigurationResponseSubjectsItemStandardSettingsItemMaximumMarksMax)
+}))
+})),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(getAcademicConfigurationResponseGradeBoundariesItemMinimumPercentMin).max(getAcademicConfigurationResponseGradeBoundariesItemMinimumPercentMax)
+}))
+})
+
+
+/**
+ * @summary Assign or remove a department HOD
+ */
+export const UpdateDepartmentAssignmentParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "departmentId": zod.coerce.string().uuid()
+})
+
+export const UpdateDepartmentAssignmentBody = zod.object({
+  "headOfDepartmentUserId": zod.string().uuid().nullable()
+})
+
+export const updateDepartmentAssignmentResponseDepartmentsItemMinimumStandardMax = 7;
+
+export const updateDepartmentAssignmentResponseDepartmentsItemMaximumStandardMax = 7;
+
+export const updateDepartmentAssignmentResponseStandardsItemNumberMax = 7;
+
+export const updateDepartmentAssignmentResponseSubjectsItemStandardSettingsItemStandardNumberMax = 7;
+
+export const updateDepartmentAssignmentResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const updateDepartmentAssignmentResponseSubjectsItemStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const updateDepartmentAssignmentResponseGradeBoundariesItemMinimumPercentMin = 0;
+export const updateDepartmentAssignmentResponseGradeBoundariesItemMinimumPercentMax = 100;
+
+
+
+export const UpdateDepartmentAssignmentResponse = zod.object({
+  "schoolId": zod.string().uuid(),
+  "departments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "minimumStandard": zod.number().int().min(1).max(updateDepartmentAssignmentResponseDepartmentsItemMinimumStandardMax),
+  "maximumStandard": zod.number().int().min(1).max(updateDepartmentAssignmentResponseDepartmentsItemMaximumStandardMax),
+  "headOfDepartmentUserId": zod.string().uuid().nullable(),
+  "headOfDepartmentName": zod.string().nullable()
+})),
+  "hodCandidates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string().email()
+})),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int().min(1).max(updateDepartmentAssignmentResponseStandardsItemNumberMax),
+  "departmentId": zod.string().uuid(),
+  "departmentName": zod.string(),
+  "classes": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "code": zod.enum(['A', 'B', 'C']),
+  "isActive": zod.boolean()
+}))
+})),
+  "academicYears": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed']),
+  "createdAt": zod.coerce.date()
+})),
+  "subjects": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "code": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(updateDepartmentAssignmentResponseSubjectsItemStandardSettingsItemStandardNumberMax),
+  "maximumMarks": zod.number().gt(updateDepartmentAssignmentResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin).max(updateDepartmentAssignmentResponseSubjectsItemStandardSettingsItemMaximumMarksMax)
+}))
+})),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(updateDepartmentAssignmentResponseGradeBoundariesItemMinimumPercentMin).max(updateDepartmentAssignmentResponseGradeBoundariesItemMinimumPercentMax)
+}))
+})
+
+
+/**
+ * @summary Activate or deactivate a class
+ */
+export const UpdateClassStatusParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "classId": zod.coerce.string().uuid()
+})
+
+export const UpdateClassStatusBody = zod.object({
+  "isActive": zod.boolean()
+})
+
+export const updateClassStatusResponseDepartmentsItemMinimumStandardMax = 7;
+
+export const updateClassStatusResponseDepartmentsItemMaximumStandardMax = 7;
+
+export const updateClassStatusResponseStandardsItemNumberMax = 7;
+
+export const updateClassStatusResponseSubjectsItemStandardSettingsItemStandardNumberMax = 7;
+
+export const updateClassStatusResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const updateClassStatusResponseSubjectsItemStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const updateClassStatusResponseGradeBoundariesItemMinimumPercentMin = 0;
+export const updateClassStatusResponseGradeBoundariesItemMinimumPercentMax = 100;
+
+
+
+export const UpdateClassStatusResponse = zod.object({
+  "schoolId": zod.string().uuid(),
+  "departments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "minimumStandard": zod.number().int().min(1).max(updateClassStatusResponseDepartmentsItemMinimumStandardMax),
+  "maximumStandard": zod.number().int().min(1).max(updateClassStatusResponseDepartmentsItemMaximumStandardMax),
+  "headOfDepartmentUserId": zod.string().uuid().nullable(),
+  "headOfDepartmentName": zod.string().nullable()
+})),
+  "hodCandidates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string().email()
+})),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int().min(1).max(updateClassStatusResponseStandardsItemNumberMax),
+  "departmentId": zod.string().uuid(),
+  "departmentName": zod.string(),
+  "classes": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "code": zod.enum(['A', 'B', 'C']),
+  "isActive": zod.boolean()
+}))
+})),
+  "academicYears": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed']),
+  "createdAt": zod.coerce.date()
+})),
+  "subjects": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "code": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(updateClassStatusResponseSubjectsItemStandardSettingsItemStandardNumberMax),
+  "maximumMarks": zod.number().gt(updateClassStatusResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin).max(updateClassStatusResponseSubjectsItemStandardSettingsItemMaximumMarksMax)
+}))
+})),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(updateClassStatusResponseGradeBoundariesItemMinimumPercentMin).max(updateClassStatusResponseGradeBoundariesItemMinimumPercentMax)
+}))
+})
+
+
+/**
+ * @summary Create an academic year
+ */
+export const CreateAcademicYearParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const createAcademicYearBodyNameMax = 80;
+
+
+
+export const CreateAcademicYearBody = zod.object({
+  "name": zod.string().min(1).max(createAcademicYearBodyNameMax),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed'])
+})
+
+export const createAcademicYearResponseDepartmentsItemMinimumStandardMax = 7;
+
+export const createAcademicYearResponseDepartmentsItemMaximumStandardMax = 7;
+
+export const createAcademicYearResponseStandardsItemNumberMax = 7;
+
+export const createAcademicYearResponseSubjectsItemStandardSettingsItemStandardNumberMax = 7;
+
+export const createAcademicYearResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const createAcademicYearResponseSubjectsItemStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const createAcademicYearResponseGradeBoundariesItemMinimumPercentMin = 0;
+export const createAcademicYearResponseGradeBoundariesItemMinimumPercentMax = 100;
+
+
+
+export const CreateAcademicYearResponse = zod.object({
+  "schoolId": zod.string().uuid(),
+  "departments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "minimumStandard": zod.number().int().min(1).max(createAcademicYearResponseDepartmentsItemMinimumStandardMax),
+  "maximumStandard": zod.number().int().min(1).max(createAcademicYearResponseDepartmentsItemMaximumStandardMax),
+  "headOfDepartmentUserId": zod.string().uuid().nullable(),
+  "headOfDepartmentName": zod.string().nullable()
+})),
+  "hodCandidates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string().email()
+})),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int().min(1).max(createAcademicYearResponseStandardsItemNumberMax),
+  "departmentId": zod.string().uuid(),
+  "departmentName": zod.string(),
+  "classes": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "code": zod.enum(['A', 'B', 'C']),
+  "isActive": zod.boolean()
+}))
+})),
+  "academicYears": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed']),
+  "createdAt": zod.coerce.date()
+})),
+  "subjects": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "code": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(createAcademicYearResponseSubjectsItemStandardSettingsItemStandardNumberMax),
+  "maximumMarks": zod.number().gt(createAcademicYearResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin).max(createAcademicYearResponseSubjectsItemStandardSettingsItemMaximumMarksMax)
+}))
+})),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(createAcademicYearResponseGradeBoundariesItemMinimumPercentMin).max(createAcademicYearResponseGradeBoundariesItemMinimumPercentMax)
+}))
+})
+
+
+/**
+ * @summary Edit an academic year or its active status
+ */
+export const UpdateAcademicYearParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "academicYearId": zod.coerce.string().uuid()
+})
+
+export const updateAcademicYearBodyNameMax = 80;
+
+
+
+export const UpdateAcademicYearBody = zod.object({
+  "name": zod.string().min(1).max(updateAcademicYearBodyNameMax),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed'])
+})
+
+export const updateAcademicYearResponseDepartmentsItemMinimumStandardMax = 7;
+
+export const updateAcademicYearResponseDepartmentsItemMaximumStandardMax = 7;
+
+export const updateAcademicYearResponseStandardsItemNumberMax = 7;
+
+export const updateAcademicYearResponseSubjectsItemStandardSettingsItemStandardNumberMax = 7;
+
+export const updateAcademicYearResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const updateAcademicYearResponseSubjectsItemStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const updateAcademicYearResponseGradeBoundariesItemMinimumPercentMin = 0;
+export const updateAcademicYearResponseGradeBoundariesItemMinimumPercentMax = 100;
+
+
+
+export const UpdateAcademicYearResponse = zod.object({
+  "schoolId": zod.string().uuid(),
+  "departments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "minimumStandard": zod.number().int().min(1).max(updateAcademicYearResponseDepartmentsItemMinimumStandardMax),
+  "maximumStandard": zod.number().int().min(1).max(updateAcademicYearResponseDepartmentsItemMaximumStandardMax),
+  "headOfDepartmentUserId": zod.string().uuid().nullable(),
+  "headOfDepartmentName": zod.string().nullable()
+})),
+  "hodCandidates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string().email()
+})),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int().min(1).max(updateAcademicYearResponseStandardsItemNumberMax),
+  "departmentId": zod.string().uuid(),
+  "departmentName": zod.string(),
+  "classes": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "code": zod.enum(['A', 'B', 'C']),
+  "isActive": zod.boolean()
+}))
+})),
+  "academicYears": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed']),
+  "createdAt": zod.coerce.date()
+})),
+  "subjects": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "code": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(updateAcademicYearResponseSubjectsItemStandardSettingsItemStandardNumberMax),
+  "maximumMarks": zod.number().gt(updateAcademicYearResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin).max(updateAcademicYearResponseSubjectsItemStandardSettingsItemMaximumMarksMax)
+}))
+})),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(updateAcademicYearResponseGradeBoundariesItemMinimumPercentMin).max(updateAcademicYearResponseGradeBoundariesItemMinimumPercentMax)
+}))
+})
+
+
+/**
+ * @summary Create a school-specific subject
+ */
+export const CreateSubjectParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const createSubjectBodyNameMax = 160;
+
+export const createSubjectBodyCodeMax = 32;
+
+export const createSubjectBodyStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const createSubjectBodyStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const createSubjectBodyStandardSettingsMax = 7;
+
+
+
+export const CreateSubjectBody = zod.object({
+  "name": zod.string().min(1).max(createSubjectBodyNameMax),
+  "code": zod.string().max(createSubjectBodyCodeMax).nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "maximumMarks": zod.number().gt(createSubjectBodyStandardSettingsItemMaximumMarksExclusiveMin).max(createSubjectBodyStandardSettingsItemMaximumMarksMax)
+})).max(createSubjectBodyStandardSettingsMax)
+})
+
+export const createSubjectResponseDepartmentsItemMinimumStandardMax = 7;
+
+export const createSubjectResponseDepartmentsItemMaximumStandardMax = 7;
+
+export const createSubjectResponseStandardsItemNumberMax = 7;
+
+export const createSubjectResponseSubjectsItemStandardSettingsItemStandardNumberMax = 7;
+
+export const createSubjectResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const createSubjectResponseSubjectsItemStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const createSubjectResponseGradeBoundariesItemMinimumPercentMin = 0;
+export const createSubjectResponseGradeBoundariesItemMinimumPercentMax = 100;
+
+
+
+export const CreateSubjectResponse = zod.object({
+  "schoolId": zod.string().uuid(),
+  "departments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "minimumStandard": zod.number().int().min(1).max(createSubjectResponseDepartmentsItemMinimumStandardMax),
+  "maximumStandard": zod.number().int().min(1).max(createSubjectResponseDepartmentsItemMaximumStandardMax),
+  "headOfDepartmentUserId": zod.string().uuid().nullable(),
+  "headOfDepartmentName": zod.string().nullable()
+})),
+  "hodCandidates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string().email()
+})),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int().min(1).max(createSubjectResponseStandardsItemNumberMax),
+  "departmentId": zod.string().uuid(),
+  "departmentName": zod.string(),
+  "classes": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "code": zod.enum(['A', 'B', 'C']),
+  "isActive": zod.boolean()
+}))
+})),
+  "academicYears": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed']),
+  "createdAt": zod.coerce.date()
+})),
+  "subjects": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "code": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(createSubjectResponseSubjectsItemStandardSettingsItemStandardNumberMax),
+  "maximumMarks": zod.number().gt(createSubjectResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin).max(createSubjectResponseSubjectsItemStandardSettingsItemMaximumMarksMax)
+}))
+})),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(createSubjectResponseGradeBoundariesItemMinimumPercentMin).max(createSubjectResponseGradeBoundariesItemMinimumPercentMax)
+}))
+})
+
+
+/**
+ * @summary Edit a subject and its standard assignments
+ */
+export const UpdateSubjectParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "subjectId": zod.coerce.string().uuid()
+})
+
+export const updateSubjectBodyNameMax = 160;
+
+export const updateSubjectBodyCodeMax = 32;
+
+export const updateSubjectBodyStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const updateSubjectBodyStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const updateSubjectBodyStandardSettingsMax = 7;
+
+
+
+export const UpdateSubjectBody = zod.object({
+  "name": zod.string().min(1).max(updateSubjectBodyNameMax),
+  "code": zod.string().max(updateSubjectBodyCodeMax).nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "maximumMarks": zod.number().gt(updateSubjectBodyStandardSettingsItemMaximumMarksExclusiveMin).max(updateSubjectBodyStandardSettingsItemMaximumMarksMax)
+})).max(updateSubjectBodyStandardSettingsMax)
+})
+
+export const updateSubjectResponseDepartmentsItemMinimumStandardMax = 7;
+
+export const updateSubjectResponseDepartmentsItemMaximumStandardMax = 7;
+
+export const updateSubjectResponseStandardsItemNumberMax = 7;
+
+export const updateSubjectResponseSubjectsItemStandardSettingsItemStandardNumberMax = 7;
+
+export const updateSubjectResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const updateSubjectResponseSubjectsItemStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const updateSubjectResponseGradeBoundariesItemMinimumPercentMin = 0;
+export const updateSubjectResponseGradeBoundariesItemMinimumPercentMax = 100;
+
+
+
+export const UpdateSubjectResponse = zod.object({
+  "schoolId": zod.string().uuid(),
+  "departments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "minimumStandard": zod.number().int().min(1).max(updateSubjectResponseDepartmentsItemMinimumStandardMax),
+  "maximumStandard": zod.number().int().min(1).max(updateSubjectResponseDepartmentsItemMaximumStandardMax),
+  "headOfDepartmentUserId": zod.string().uuid().nullable(),
+  "headOfDepartmentName": zod.string().nullable()
+})),
+  "hodCandidates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string().email()
+})),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int().min(1).max(updateSubjectResponseStandardsItemNumberMax),
+  "departmentId": zod.string().uuid(),
+  "departmentName": zod.string(),
+  "classes": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "code": zod.enum(['A', 'B', 'C']),
+  "isActive": zod.boolean()
+}))
+})),
+  "academicYears": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed']),
+  "createdAt": zod.coerce.date()
+})),
+  "subjects": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "code": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(updateSubjectResponseSubjectsItemStandardSettingsItemStandardNumberMax),
+  "maximumMarks": zod.number().gt(updateSubjectResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin).max(updateSubjectResponseSubjectsItemStandardSettingsItemMaximumMarksMax)
+}))
+})),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(updateSubjectResponseGradeBoundariesItemMinimumPercentMin).max(updateSubjectResponseGradeBoundariesItemMinimumPercentMax)
+}))
+})
+
+
+/**
+ * @summary Replace the school's complete grade scale
+ */
+export const UpdateGradeBoundariesParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const updateGradeBoundariesBodyBoundariesItemMinimumPercentMin = 0;
+export const updateGradeBoundariesBodyBoundariesItemMinimumPercentMax = 100;
+
+export const updateGradeBoundariesBodyBoundariesMin = 21;
+export const updateGradeBoundariesBodyBoundariesMax = 21;
+
+
+
+export const UpdateGradeBoundariesBody = zod.object({
+  "boundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(updateGradeBoundariesBodyBoundariesItemMinimumPercentMin).max(updateGradeBoundariesBodyBoundariesItemMinimumPercentMax)
+})).min(updateGradeBoundariesBodyBoundariesMin).max(updateGradeBoundariesBodyBoundariesMax)
+})
+
+export const updateGradeBoundariesResponseDepartmentsItemMinimumStandardMax = 7;
+
+export const updateGradeBoundariesResponseDepartmentsItemMaximumStandardMax = 7;
+
+export const updateGradeBoundariesResponseStandardsItemNumberMax = 7;
+
+export const updateGradeBoundariesResponseSubjectsItemStandardSettingsItemStandardNumberMax = 7;
+
+export const updateGradeBoundariesResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin = 0;
+export const updateGradeBoundariesResponseSubjectsItemStandardSettingsItemMaximumMarksMax = 999999.99;
+
+export const updateGradeBoundariesResponseGradeBoundariesItemMinimumPercentMin = 0;
+export const updateGradeBoundariesResponseGradeBoundariesItemMinimumPercentMax = 100;
+
+
+
+export const UpdateGradeBoundariesResponse = zod.object({
+  "schoolId": zod.string().uuid(),
+  "departments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "minimumStandard": zod.number().int().min(1).max(updateGradeBoundariesResponseDepartmentsItemMinimumStandardMax),
+  "maximumStandard": zod.number().int().min(1).max(updateGradeBoundariesResponseDepartmentsItemMaximumStandardMax),
+  "headOfDepartmentUserId": zod.string().uuid().nullable(),
+  "headOfDepartmentName": zod.string().nullable()
+})),
+  "hodCandidates": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string().email()
+})),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int().min(1).max(updateGradeBoundariesResponseStandardsItemNumberMax),
+  "departmentId": zod.string().uuid(),
+  "departmentName": zod.string(),
+  "classes": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "code": zod.enum(['A', 'B', 'C']),
+  "isActive": zod.boolean()
+}))
+})),
+  "academicYears": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "status": zod.enum(['active', 'closed']),
+  "createdAt": zod.coerce.date()
+})),
+  "subjects": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "code": zod.string().nullable(),
+  "isActive": zod.boolean(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standardSettings": zod.array(zod.object({
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(updateGradeBoundariesResponseSubjectsItemStandardSettingsItemStandardNumberMax),
+  "maximumMarks": zod.number().gt(updateGradeBoundariesResponseSubjectsItemStandardSettingsItemMaximumMarksExclusiveMin).max(updateGradeBoundariesResponseSubjectsItemStandardSettingsItemMaximumMarksMax)
+}))
+})),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),
+  "minimumPercent": zod.number().min(updateGradeBoundariesResponseGradeBoundariesItemMinimumPercentMin).max(updateGradeBoundariesResponseGradeBoundariesItemMinimumPercentMax)
+}))
+})
+
+
+/**
  * @summary List notifications for the current user
  */
 export const getNotificationsQueryUnreadOnlyDefault = false;
