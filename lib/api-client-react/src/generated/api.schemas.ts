@@ -110,6 +110,15 @@ export const ManagedUserPlatformRole = {
   platform_admin: 'platform_admin',
 } as const;
 
+export interface ManagedMembership {
+  membershipId: string;
+  schoolId: string;
+  schoolName: string;
+  role: UserRole;
+  isActive: boolean;
+  updatedAt: string;
+}
+
 export interface ManagedUser {
   id: string;
   email: string;
@@ -117,10 +126,16 @@ export interface ManagedUser {
   status: UserStatus;
   /** @nullable */
   platformRole: ManagedUserPlatformRole;
-  memberships: Membership[];
+  /** @nullable */
+  emailVerifiedAt: string | null;
+  memberships: ManagedMembership[];
   createdAt: string;
   /** @nullable */
   lastSeenAt: string | null;
+}
+
+export interface SchoolMemberStatusUpdate {
+  isActive: boolean;
 }
 
 export type UserStatusUpdateStatus = typeof UserStatusUpdateStatus[keyof typeof UserStatusUpdateStatus];
@@ -392,6 +407,383 @@ export interface AcademicConfiguration {
   gradeBoundaries: GradeBoundary[];
 }
 
+export type StudentGender = typeof StudentGender[keyof typeof StudentGender];
+
+
+export const StudentGender = {
+  female: 'female',
+  male: 'male',
+  other: 'other',
+  not_specified: 'not_specified',
+} as const;
+
+export type StudentStatus = typeof StudentStatus[keyof typeof StudentStatus];
+
+
+export const StudentStatus = {
+  active: 'active',
+  inactive: 'inactive',
+  transferred_out: 'transferred_out',
+  withdrawn: 'withdrawn',
+  completed: 'completed',
+} as const;
+
+export type StudentEnrollmentStatus = typeof StudentEnrollmentStatus[keyof typeof StudentEnrollmentStatus];
+
+
+export const StudentEnrollmentStatus = {
+  active: 'active',
+  completed: 'completed',
+  transferred_out: 'transferred_out',
+  withdrawn: 'withdrawn',
+} as const;
+
+export type StudentProgression = typeof StudentProgression[keyof typeof StudentProgression];
+
+
+export const StudentProgression = {
+  initial: 'initial',
+  promoted: 'promoted',
+  repeated: 'repeated',
+} as const;
+
+export type PromotionAction = typeof PromotionAction[keyof typeof PromotionAction];
+
+
+export const PromotionAction = {
+  promote: 'promote',
+  repeat: 'repeat',
+  withdraw: 'withdraw',
+  transfer_out: 'transfer_out',
+  complete: 'complete',
+} as const;
+
+export interface StudentProfile {
+  id: string;
+  studentNumber: string;
+  fullName: string;
+  gender: StudentGender;
+  /** @nullable */
+  dateOfBirth: string | null;
+  /** @nullable */
+  guardianName: string | null;
+  /** @nullable */
+  guardianContact: string | null;
+  /** @nullable */
+  guardianRelationship: string | null;
+  status: StudentStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type StudentEnrollmentRecordClassCode = typeof StudentEnrollmentRecordClassCode[keyof typeof StudentEnrollmentRecordClassCode];
+
+
+export const StudentEnrollmentRecordClassCode = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+} as const;
+
+export interface StudentEnrollmentRecord {
+  id: string;
+  academicYearId: string;
+  academicYearName: string;
+  startsOn: string;
+  endsOn: string;
+  standardId: string;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  standardNumber: number;
+  classId: string;
+  classCode: StudentEnrollmentRecordClassCode;
+  status: StudentEnrollmentStatus;
+  progression: StudentProgression;
+  enrolledOn: string;
+  /** @nullable */
+  notes: string | null;
+}
+
+export type StudentClassTransferPreviousClassCode = typeof StudentClassTransferPreviousClassCode[keyof typeof StudentClassTransferPreviousClassCode];
+
+
+export const StudentClassTransferPreviousClassCode = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+} as const;
+
+export type StudentClassTransferNewClassCode = typeof StudentClassTransferNewClassCode[keyof typeof StudentClassTransferNewClassCode];
+
+
+export const StudentClassTransferNewClassCode = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+} as const;
+
+export interface StudentClassTransfer {
+  id: string;
+  academicYearId: string;
+  academicYearName: string;
+  previousStandardNumber: number;
+  previousClassCode: StudentClassTransferPreviousClassCode;
+  newStandardNumber: number;
+  newClassCode: StudentClassTransferNewClassCode;
+  effectiveOn: string;
+  /** @nullable */
+  reason: string | null;
+  changedByUserId: string;
+  changedByName: string;
+  createdAt: string;
+}
+
+export interface StudentExamResult {
+  id: string;
+  examinationId: string;
+  examinationName: string;
+  academicYearId: string;
+  academicYearName: string;
+  subjectId: string;
+  subjectName: string;
+  marksAwarded: number;
+  /** @nullable */
+  maximumMarks: number | null;
+  grade: GradeCode | null;
+  recordedAt: string;
+}
+
+export interface StudentHistory {
+  student: StudentProfile;
+  enrollments: StudentEnrollmentRecord[];
+  transfers: StudentClassTransfer[];
+  examinationResults: StudentExamResult[];
+}
+
+export interface StudentListItem {
+  student: StudentProfile;
+  currentEnrollment: StudentEnrollmentRecord | null;
+}
+
+export interface StudentList {
+  items: StudentListItem[];
+  /** @minimum 0 */
+  total: number;
+  /**
+     * @minimum 1
+     * @maximum 100
+     */
+  limit: number;
+  /** @minimum 0 */
+  offset: number;
+}
+
+export interface StudentInput {
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  studentNumber?: string | null;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName: string;
+  gender: StudentGender;
+  /** @nullable */
+  dateOfBirth?: string | null;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  guardianName?: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  guardianContact?: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  guardianRelationship?: string | null;
+  academicYearId: string;
+  standardId: string;
+  classId: string;
+  enrolledOn: string;
+  confirmedPossibleDuplicate?: boolean;
+}
+
+export type StudentUpdateStatus = typeof StudentUpdateStatus[keyof typeof StudentUpdateStatus];
+
+
+export const StudentUpdateStatus = {
+  active: 'active',
+  inactive: 'inactive',
+} as const;
+
+export interface StudentUpdate {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName: string;
+  gender: StudentGender;
+  /** @nullable */
+  dateOfBirth: string | null;
+  /**
+     * @maxLength 160
+     * @nullable
+     */
+  guardianName: string | null;
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  guardianContact: string | null;
+  /**
+     * @maxLength 80
+     * @nullable
+     */
+  guardianRelationship: string | null;
+  status: StudentUpdateStatus;
+}
+
+export interface StudentMatchQuery {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  fullName: string;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  studentNumber?: string | null;
+  /** @nullable */
+  dateOfBirth?: string | null;
+}
+
+export interface PossibleStudentMatch {
+  id: string;
+  studentNumber: string;
+  fullName: string;
+  /** @nullable */
+  dateOfBirth: string | null;
+  status: StudentStatus;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  similarity: number;
+  reasons: string[];
+}
+
+export interface PossibleStudentMatchesError {
+  error: string;
+  possibleMatches: PossibleStudentMatch[];
+}
+
+export interface StudentTransferInput {
+  academicYearId: string;
+  classId: string;
+  effectiveOn: string;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reason?: string | null;
+}
+
+export type PromotionAvailableClassCode = typeof PromotionAvailableClassCode[keyof typeof PromotionAvailableClassCode];
+
+
+export const PromotionAvailableClassCode = {
+  A: 'A',
+  B: 'B',
+  C: 'C',
+} as const;
+
+export interface PromotionAvailableClass {
+  id: string;
+  standardId: string;
+  /**
+     * @minimum 1
+     * @maximum 7
+     */
+  standardNumber: number;
+  code: PromotionAvailableClassCode;
+}
+
+export type PromotionPreviewStudentSuggestedOutcome = typeof PromotionPreviewStudentSuggestedOutcome[keyof typeof PromotionPreviewStudentSuggestedOutcome];
+
+
+export const PromotionPreviewStudentSuggestedOutcome = {
+  promote: 'promote',
+  complete: 'complete',
+} as const;
+
+export interface PromotionPreviewStudent {
+  student: StudentProfile;
+  enrollment: StudentEnrollmentRecord;
+  suggestedOutcome: PromotionPreviewStudentSuggestedOutcome;
+  /** @nullable */
+  targetStandardNumber: number | null;
+  availableClasses: PromotionAvailableClass[];
+}
+
+export interface PromotionPreview {
+  sourceAcademicYearId: string;
+  sourceAcademicYearName: string;
+  targetAcademicYearId: string;
+  targetAcademicYearName: string;
+  students: PromotionPreviewStudent[];
+  /** @minimum 0 */
+  alreadyEnrolledCount: number;
+}
+
+export interface PromotionDecision {
+  studentId: string;
+  action: PromotionAction;
+  /** @nullable */
+  targetClassId?: string | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  reason?: string | null;
+}
+
+export interface PromotionInput {
+  sourceAcademicYearId: string;
+  targetAcademicYearId: string;
+  /**
+     * @minItems 1
+     * @maxItems 1000
+     */
+  decisions: PromotionDecision[];
+}
+
+export interface PromotionResultItem {
+  studentId: string;
+  studentNumber: string;
+  fullName: string;
+  action: PromotionAction;
+  /** @nullable */
+  newEnrollmentId: string | null;
+}
+
+export interface PromotionResult {
+  processedCount: number;
+  enrolledCount: number;
+  completedCount: number;
+  withdrawnCount: number;
+  transferredOutCount: number;
+  results: PromotionResultItem[];
+}
+
 export interface Notification {
   id: string;
   title: string;
@@ -444,6 +836,31 @@ export type GetUsersParams = {
 search?: string;
 status?: UserStatus;
 schoolId?: string;
+};
+
+export type GetStudentsParams = {
+schoolId: string;
+/**
+ * @maxLength 120
+ */
+search?: string;
+academicYearId?: string;
+status?: StudentStatus;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minimum 0
+ */
+offset?: number;
+};
+
+export type GetPromotionPreviewParams = {
+schoolId: string;
+sourceAcademicYearId: string;
+targetAcademicYearId: string;
 };
 
 export type GetNotificationsParams = {

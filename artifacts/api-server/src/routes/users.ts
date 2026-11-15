@@ -3,6 +3,9 @@ import { and, count, eq, ilike, inArray, or } from "drizzle-orm";
 import {
   GetUsersQueryParams,
   GetUsersResponse,
+  UpdateSchoolMemberStatusBody,
+  UpdateSchoolMemberStatusParams,
+  UpdateSchoolMemberStatusResponse,
   UpdateUserStatusBody,
   UpdateUserStatusParams,
   UpdateUserStatusResponse,
@@ -15,6 +18,7 @@ import {
   usersTable,
 } from "@workspace/db";
 import {
+  canManageSchool,
   loadCurrentUser,
   requireActiveAccount,
   requirePlatformAdmin,
@@ -209,7 +213,119 @@ router.patch(
     });
 
     res.json(
-      UpdateUserStatusResponse.parse(await serializeUser(updatedUser)),
+      UpdateUserStatusResponse.parse(
+        await serializeUser(updatedUser, {
+          includeInactiveMemberships: true,
+          includeMembershipDetails: true,
+        }),
+      ),
+    );
+  },
+);
+
+router.patch(
+  "/schools/:schoolId/members/:userId/status",
+  requireSameOrigin,
+  loadCurrentUser,
+  requireActiveAccount,
+  async (req, res): Promise<void> => {
+    const parsedParams = UpdateSchoolMemberStatusParams.safeParse(req.params);
+    const parsedBody = UpdateSchoolMemberStatusBody.safeParse(req.body);
+    if (!parsedParams.success || !parsedBody.success) {
+      res.status(400).json({
+        error: parsedParams.error?.message ?? parsedBody.error?.message,
+      });
+      return;
+    }
+    const { schoolId, userId } = parsedParams.data;
+    const actor = req.appUser!;
+    if (!(await canManageSchool(actor, schoolId))) {
+      res.status(403).json({ error: "You cannot manage members for this school." });
+      return;
+    }
+
+    const [membership] = await db
+      .select({
+        membershipId: membershipsTable.id,
+        schoolId: membershipsTable.schoolId,
+        schoolName: schoolsTable.name,
+        role: membershipsTable.role,
+        isActive: membershipsTable.isActive,
+        updatedAt: membershipsTable.updatedAt,
+        userId: usersTable.id,
+        email: usersTable.email,
+        status: usersTable.status,
+        emailVerifiedAt: usersTable.emailVerifiedAt,
+      })
+      .from(membershipsTable)
+      .innerJoin(schoolsTable, eq(schoolsTable.id, membershipsTable.schoolId))
+      .innerJoin(usersTable, eq(usersTable.id, membershipsTable.userId))
+      .where(
+        and(
+          eq(membershipsTable.schoolId, schoolId),
+          eq(membershipsTable.userId, userId),
+        ),
+      )
+      .limit(1);
+    if (!membership) {
+      res.status(404).json({ error: "School membership not found." });
+      return;
+    }
+    if (
+      actor.platformRole !== "platform_admin" &&
+      membership.role !== "teacher"
+    ) {
+      res.status(403).json({
+        error: "Super Teachers can only change teacher access for their school.",
+      });
+      return;
+    }
+    if (parsedBody.data.isActive && !membership.emailVerifiedAt) {
+      res.status(400).json({
+        error: "The teacher must verify their email before school access is activated.",
+      });
+      return;
+    }
+    if (
+      parsedBody.data.isActive &&
+      (membership.status === "pending" ||
+        membership.status === "suspended" ||
+        membership.status === "deactivated")
+    ) {
+      res.status(400).json({
+        error: "The account must be active before its school access is activated.",
+      });
+      return;
+    }
+
+    const [updated] = await db
+      .update(membershipsTable)
+      .set({ isActive: parsedBody.data.isActive, updatedAt: new Date() })
+      .where(eq(membershipsTable.id, membership.membershipId))
+      .returning();
+    if (!updated) {
+      res.status(404).json({ error: "School membership not found." });
+      return;
+    }
+    await db.insert(auditLogsTable).values({
+      actorUserId: actor.id,
+      schoolId,
+      action: updated.isActive
+        ? "school_member.activated"
+        : "school_member.deactivated",
+      targetType: "school_membership",
+      targetId: updated.id,
+      targetName: membership.email,
+    });
+    res.json(
+      UpdateSchoolMemberStatusResponse.parse({
+        membershipId: updated.id,
+        schoolId: membership.schoolId,
+        schoolName: membership.schoolName,
+        role: membership.role,
+        isActive: updated.isActive,
+        updatedAt: updated.updatedAt.toISOString(),
+      }),
     );
   },
 );

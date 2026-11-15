@@ -206,6 +206,15 @@ router.post(
       res.status(403).json({ error: "You cannot manage members for this school." });
       return;
     }
+    if (
+      inviter.platformRole !== "platform_admin" &&
+      role === "super_teacher"
+    ) {
+      res.status(403).json({
+        error: "Only a platform administrator can invite a Super Teacher.",
+      });
+      return;
+    }
 
     const [school] = await db
       .select()

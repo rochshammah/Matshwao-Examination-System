@@ -37,18 +37,34 @@ import type {
   ForbiddenResponse,
   GetDashboardActivityParams,
   GetNotificationsParams,
+  GetPromotionPreviewParams,
   GetSchoolsParams,
+  GetStudentsParams,
   GetUsersParams,
   GradeBoundariesUpdate,
   HealthStatus,
+  ManagedMembership,
   ManagedUser,
   NotFoundResponse,
   Notification,
+  PossibleStudentMatch,
+  PossibleStudentMatchesError,
+  PromotionInput,
+  PromotionPreview,
+  PromotionResult,
   School,
   SchoolInput,
   SchoolMemberInvite,
   SchoolMemberInviteInput,
+  SchoolMemberStatusUpdate,
   SchoolStatusUpdate,
+  StudentHistory,
+  StudentInput,
+  StudentList,
+  StudentMatchQuery,
+  StudentProfile,
+  StudentTransferInput,
+  StudentUpdate,
   SubjectInput,
   UnauthorizedResponse,
   UserStatusUpdate
@@ -1136,6 +1152,871 @@ export const useUpdateUserStatus = <TError = ErrorType<UnauthorizedResponse | Fo
         TContext
       > => {
       return useMutation(getUpdateUserStatusMutationOptions(options), queryClient);
+    }
+
+export const getUpdateSchoolMemberStatusUrl = (schoolId: string,
+    userId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/members/${userId}/status`
+}
+
+/**
+ * @summary Activate or deactivate a school teacher membership
+ */
+export const updateSchoolMemberStatus = async (schoolId: string,
+    userId: string,
+    schoolMemberStatusUpdate: SchoolMemberStatusUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ManagedMembership> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ManagedMembership>(getUpdateSchoolMemberStatusUrl(schoolId,userId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(schoolMemberStatusUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateSchoolMemberStatusMutationKey = () => ['updateSchoolMemberStatus'] as const;
+
+export const getUpdateSchoolMemberStatusMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSchoolMemberStatus>>, TError,UpdateSchoolMemberStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSchoolMemberStatus>>, TError,UpdateSchoolMemberStatusMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSchoolMemberStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSchoolMemberStatus>>, UpdateSchoolMemberStatusMutationVariables> = (props) => {
+          const {schoolId,userId,data} = props ?? {};
+
+          return  updateSchoolMemberStatus(schoolId,userId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSchoolMemberStatusMutationResult = NonNullable<Awaited<ReturnType<typeof updateSchoolMemberStatus>>>
+    export type UpdateSchoolMemberStatusMutationBody = BodyType<SchoolMemberStatusUpdate>
+    export type UpdateSchoolMemberStatusMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateSchoolMemberStatusMutationVariables = {schoolId: string;userId: string;data: BodyType<SchoolMemberStatusUpdate>}
+
+    /**
+ * @summary Activate or deactivate a school teacher membership
+ */
+export const useUpdateSchoolMemberStatus = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSchoolMemberStatus>>, TError,UpdateSchoolMemberStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateSchoolMemberStatus>>,
+        TError,
+        UpdateSchoolMemberStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSchoolMemberStatusMutationOptions(options), queryClient);
+    }
+
+export const getGetStudentsUrl = (params: GetStudentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/students?${stringifiedParams}` : `/api/students`
+}
+
+/**
+ * @summary Search students and their annual enrolments
+ */
+export const getStudents = async (params: GetStudentsParams, options?: Parameters<typeof customFetch>[1]): Promise<StudentList> => {
+
+  return customFetch<StudentList>(getGetStudentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStudentsQueryKey = (params?: GetStudentsParams,) => {
+    return [
+    `/api/students`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetStudentsQueryOptions = <TData = Awaited<ReturnType<typeof getStudents>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(params: GetStudentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStudentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStudents>>> = ({ signal }) => getStudents(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStudents>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetStudentsQueryResult = NonNullable<Awaited<ReturnType<typeof getStudents>>>
+export type GetStudentsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetStudents<TData = Awaited<ReturnType<typeof getStudents>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetStudentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudents>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudents>>,
+          TError,
+          Awaited<ReturnType<typeof getStudents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetStudents<TData = Awaited<ReturnType<typeof getStudents>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetStudentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudents>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudents>>,
+          TError,
+          Awaited<ReturnType<typeof getStudents>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetStudents<TData = Awaited<ReturnType<typeof getStudents>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetStudentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Search students and their annual enrolments
+ */
+
+export function useGetStudents<TData = Awaited<ReturnType<typeof getStudents>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetStudentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudents>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetStudentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateStudentUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/students`
+}
+
+/**
+ * @summary Create a student profile and initial annual enrolment
+ */
+export const createStudent = async (schoolId: string,
+    studentInput: StudentInput, options?: Parameters<typeof customFetch>[1]): Promise<StudentHistory> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StudentHistory>(getCreateStudentUrl(schoolId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(studentInput)
+  }
+);}
+
+
+
+
+
+export const getCreateStudentMutationKey = () => ['createStudent'] as const;
+
+export const getCreateStudentMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | PossibleStudentMatchesError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStudent>>, TError,CreateStudentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createStudent>>, TError,CreateStudentMutationVariables, TContext> => {
+
+const mutationKey = getCreateStudentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createStudent>>, CreateStudentMutationVariables> = (props) => {
+          const {schoolId,data} = props ?? {};
+
+          return  createStudent(schoolId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateStudentMutationResult = NonNullable<Awaited<ReturnType<typeof createStudent>>>
+    export type CreateStudentMutationBody = BodyType<StudentInput>
+    export type CreateStudentMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | PossibleStudentMatchesError>
+    export type CreateStudentMutationVariables = {schoolId: string;data: BodyType<StudentInput>}
+
+    /**
+ * @summary Create a student profile and initial annual enrolment
+ */
+export const useCreateStudent = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | PossibleStudentMatchesError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createStudent>>, TError,CreateStudentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createStudent>>,
+        TError,
+        CreateStudentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateStudentMutationOptions(options), queryClient);
+    }
+
+export const getFindPossibleStudentMatchesUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/student-duplicate-check`
+}
+
+/**
+ * @summary Find likely duplicate profiles before creating a student
+ */
+export const findPossibleStudentMatches = async (schoolId: string,
+    studentMatchQuery: StudentMatchQuery, options?: Parameters<typeof customFetch>[1]): Promise<PossibleStudentMatch[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PossibleStudentMatch[]>(getFindPossibleStudentMatchesUrl(schoolId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(studentMatchQuery)
+  }
+);}
+
+
+
+
+
+export const getFindPossibleStudentMatchesMutationKey = () => ['findPossibleStudentMatches'] as const;
+
+export const getFindPossibleStudentMatchesMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof findPossibleStudentMatches>>, TError,FindPossibleStudentMatchesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof findPossibleStudentMatches>>, TError,FindPossibleStudentMatchesMutationVariables, TContext> => {
+
+const mutationKey = getFindPossibleStudentMatchesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof findPossibleStudentMatches>>, FindPossibleStudentMatchesMutationVariables> = (props) => {
+          const {schoolId,data} = props ?? {};
+
+          return  findPossibleStudentMatches(schoolId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type FindPossibleStudentMatchesMutationResult = NonNullable<Awaited<ReturnType<typeof findPossibleStudentMatches>>>
+    export type FindPossibleStudentMatchesMutationBody = BodyType<StudentMatchQuery>
+    export type FindPossibleStudentMatchesMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type FindPossibleStudentMatchesMutationVariables = {schoolId: string;data: BodyType<StudentMatchQuery>}
+
+    /**
+ * @summary Find likely duplicate profiles before creating a student
+ */
+export const useFindPossibleStudentMatches = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof findPossibleStudentMatches>>, TError,FindPossibleStudentMatchesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof findPossibleStudentMatches>>,
+        TError,
+        FindPossibleStudentMatchesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getFindPossibleStudentMatchesMutationOptions(options), queryClient);
+    }
+
+export const getGetStudentHistoryUrl = (schoolId: string,
+    studentId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/students/${studentId}`
+}
+
+/**
+ * @summary Get a student profile and preserved academic history
+ */
+export const getStudentHistory = async (schoolId: string,
+    studentId: string, options?: Parameters<typeof customFetch>[1]): Promise<StudentHistory> => {
+
+  return customFetch<StudentHistory>(getGetStudentHistoryUrl(schoolId,studentId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStudentHistoryQueryKey = (schoolId: string,
+    studentId: string,) => {
+    return [
+    `/api/schools/${schoolId}/students/${studentId}`
+    ] as const;
+    }
+
+
+export const getGetStudentHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getStudentHistory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(schoolId: string,
+    studentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStudentHistoryQueryKey(schoolId,studentId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStudentHistory>>> = ({ signal }) => getStudentHistory(schoolId,studentId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined && studentId !== null && studentId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStudentHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetStudentHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getStudentHistory>>>
+export type GetStudentHistoryQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+export function useGetStudentHistory<TData = Awaited<ReturnType<typeof getStudentHistory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    studentId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetStudentHistory<TData = Awaited<ReturnType<typeof getStudentHistory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    studentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStudentHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getStudentHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetStudentHistory<TData = Awaited<ReturnType<typeof getStudentHistory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    studentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a student profile and preserved academic history
+ */
+
+export function useGetStudentHistory<TData = Awaited<ReturnType<typeof getStudentHistory>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    studentId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStudentHistory>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetStudentHistoryQueryOptions(schoolId,studentId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateStudentUrl = (schoolId: string,
+    studentId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/students/${studentId}`
+}
+
+/**
+ * @summary Edit a student's profile without deleting historical records
+ */
+export const updateStudent = async (schoolId: string,
+    studentId: string,
+    studentUpdate: StudentUpdate, options?: Parameters<typeof customFetch>[1]): Promise<StudentProfile> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StudentProfile>(getUpdateStudentUrl(schoolId,studentId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(studentUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateStudentMutationKey = () => ['updateStudent'] as const;
+
+export const getUpdateStudentMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStudent>>, TError,UpdateStudentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateStudent>>, TError,UpdateStudentMutationVariables, TContext> => {
+
+const mutationKey = getUpdateStudentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateStudent>>, UpdateStudentMutationVariables> = (props) => {
+          const {schoolId,studentId,data} = props ?? {};
+
+          return  updateStudent(schoolId,studentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateStudentMutationResult = NonNullable<Awaited<ReturnType<typeof updateStudent>>>
+    export type UpdateStudentMutationBody = BodyType<StudentUpdate>
+    export type UpdateStudentMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateStudentMutationVariables = {schoolId: string;studentId: string;data: BodyType<StudentUpdate>}
+
+    /**
+ * @summary Edit a student's profile without deleting historical records
+ */
+export const useUpdateStudent = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateStudent>>, TError,UpdateStudentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateStudent>>,
+        TError,
+        UpdateStudentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateStudentMutationOptions(options), queryClient);
+    }
+
+export const getTransferStudentUrl = (schoolId: string,
+    studentId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/students/${studentId}/transfers`
+}
+
+/**
+ * @summary Move a student and preserve the class transfer history
+ */
+export const transferStudent = async (schoolId: string,
+    studentId: string,
+    studentTransferInput: StudentTransferInput, options?: Parameters<typeof customFetch>[1]): Promise<StudentHistory> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<StudentHistory>(getTransferStudentUrl(schoolId,studentId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(studentTransferInput)
+  }
+);}
+
+
+
+
+
+export const getTransferStudentMutationKey = () => ['transferStudent'] as const;
+
+export const getTransferStudentMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transferStudent>>, TError,TransferStudentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof transferStudent>>, TError,TransferStudentMutationVariables, TContext> => {
+
+const mutationKey = getTransferStudentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof transferStudent>>, TransferStudentMutationVariables> = (props) => {
+          const {schoolId,studentId,data} = props ?? {};
+
+          return  transferStudent(schoolId,studentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TransferStudentMutationResult = NonNullable<Awaited<ReturnType<typeof transferStudent>>>
+    export type TransferStudentMutationBody = BodyType<StudentTransferInput>
+    export type TransferStudentMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type TransferStudentMutationVariables = {schoolId: string;studentId: string;data: BodyType<StudentTransferInput>}
+
+    /**
+ * @summary Move a student and preserve the class transfer history
+ */
+export const useTransferStudent = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof transferStudent>>, TError,TransferStudentMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof transferStudent>>,
+        TError,
+        TransferStudentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTransferStudentMutationOptions(options), queryClient);
+    }
+
+export const getGetPromotionPreviewUrl = (params: GetPromotionPreviewParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/promotion-preview?${stringifiedParams}` : `/api/promotion-preview`
+}
+
+/**
+ * @summary Preview student outcomes for an academic year transition
+ */
+export const getPromotionPreview = async (params: GetPromotionPreviewParams, options?: Parameters<typeof customFetch>[1]): Promise<PromotionPreview> => {
+
+  return customFetch<PromotionPreview>(getGetPromotionPreviewUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPromotionPreviewQueryKey = (params?: GetPromotionPreviewParams,) => {
+    return [
+    `/api/promotion-preview`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPromotionPreviewQueryOptions = <TData = Awaited<ReturnType<typeof getPromotionPreview>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(params: GetPromotionPreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionPreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPromotionPreviewQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPromotionPreview>>> = ({ signal }) => getPromotionPreview(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPromotionPreview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPromotionPreviewQueryResult = NonNullable<Awaited<ReturnType<typeof getPromotionPreview>>>
+export type GetPromotionPreviewQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetPromotionPreview<TData = Awaited<ReturnType<typeof getPromotionPreview>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetPromotionPreviewParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionPreview>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPromotionPreview>>,
+          TError,
+          Awaited<ReturnType<typeof getPromotionPreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPromotionPreview<TData = Awaited<ReturnType<typeof getPromotionPreview>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetPromotionPreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionPreview>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPromotionPreview>>,
+          TError,
+          Awaited<ReturnType<typeof getPromotionPreview>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPromotionPreview<TData = Awaited<ReturnType<typeof getPromotionPreview>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetPromotionPreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionPreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Preview student outcomes for an academic year transition
+ */
+
+export function useGetPromotionPreview<TData = Awaited<ReturnType<typeof getPromotionPreview>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ params: GetPromotionPreviewParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionPreview>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPromotionPreviewQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getConfirmStudentPromotionUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/promotions`
+}
+
+/**
+ * @summary Confirm selected student promotion and progression outcomes
+ */
+export const confirmStudentPromotion = async (schoolId: string,
+    promotionInput: PromotionInput, options?: Parameters<typeof customFetch>[1]): Promise<PromotionResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<PromotionResult>(getConfirmStudentPromotionUrl(schoolId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(promotionInput)
+  }
+);}
+
+
+
+
+
+export const getConfirmStudentPromotionMutationKey = () => ['confirmStudentPromotion'] as const;
+
+export const getConfirmStudentPromotionMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmStudentPromotion>>, TError,ConfirmStudentPromotionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmStudentPromotion>>, TError,ConfirmStudentPromotionMutationVariables, TContext> => {
+
+const mutationKey = getConfirmStudentPromotionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmStudentPromotion>>, ConfirmStudentPromotionMutationVariables> = (props) => {
+          const {schoolId,data} = props ?? {};
+
+          return  confirmStudentPromotion(schoolId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmStudentPromotionMutationResult = NonNullable<Awaited<ReturnType<typeof confirmStudentPromotion>>>
+    export type ConfirmStudentPromotionMutationBody = BodyType<PromotionInput>
+    export type ConfirmStudentPromotionMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>
+    export type ConfirmStudentPromotionMutationVariables = {schoolId: string;data: BodyType<PromotionInput>}
+
+    /**
+ * @summary Confirm selected student promotion and progression outcomes
+ */
+export const useConfirmStudentPromotion = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmStudentPromotion>>, TError,ConfirmStudentPromotionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmStudentPromotion>>,
+        TError,
+        ConfirmStudentPromotionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmStudentPromotionMutationOptions(options), queryClient);
     }
 
 export const getGetAcademicConfigurationUrl = (schoolId: string,) => {

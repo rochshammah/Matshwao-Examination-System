@@ -5,6 +5,7 @@ import dashboardRouter from "./dashboard";
 import healthRouter from "./health";
 import notificationsRouter from "./notifications";
 import schoolsRouter from "./schools";
+import studentsRouter from "./students";
 import usersRouter from "./users";
 
 const router: IRouter = Router();
@@ -14,6 +15,7 @@ router.use(authRouter);
 router.use(academicRouter);
 router.use(dashboardRouter);
 router.use(schoolsRouter);
+router.use(studentsRouter);
 router.use(usersRouter);
 router.use(notificationsRouter);
 

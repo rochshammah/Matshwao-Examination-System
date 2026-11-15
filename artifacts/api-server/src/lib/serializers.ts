@@ -11,14 +11,17 @@ export async function serializeUser(
   options: {
     includeInactiveMemberships?: boolean;
     allowedSchoolIds?: readonly string[];
+    includeMembershipDetails?: boolean;
   } = {},
 ) {
   const membershipRows = await db
     .select({
+      membershipId: membershipsTable.id,
       schoolId: membershipsTable.schoolId,
       schoolName: schoolsTable.name,
       role: membershipsTable.role,
       isActive: membershipsTable.isActive,
+      updatedAt: membershipsTable.updatedAt,
     })
     .from(membershipsTable)
     .innerJoin(schoolsTable, eq(schoolsTable.id, membershipsTable.schoolId))
@@ -31,7 +34,22 @@ export async function serializeUser(
         (!options.allowedSchoolIds ||
           options.allowedSchoolIds.includes(membership.schoolId)),
     )
-    .map(({ schoolId, schoolName, role }) => ({ schoolId, schoolName, role }));
+    .map((membership) =>
+      options.includeMembershipDetails
+        ? {
+            membershipId: membership.membershipId,
+            schoolId: membership.schoolId,
+            schoolName: membership.schoolName,
+            role: membership.role,
+            isActive: membership.isActive,
+            updatedAt: membership.updatedAt.toISOString(),
+          }
+        : {
+            schoolId: membership.schoolId,
+            schoolName: membership.schoolName,
+            role: membership.role,
+          },
+    );
 
   return {
     id: user.id,
@@ -39,6 +57,7 @@ export async function serializeUser(
     fullName: user.fullName,
     status: user.status,
     platformRole: user.platformRole,
+    emailVerifiedAt: user.emailVerifiedAt?.toISOString() ?? null,
     memberships,
     createdAt: user.createdAt.toISOString(),
     lastSeenAt: user.lastSeenAt?.toISOString() ?? null,
@@ -84,6 +103,7 @@ export async function serializeUsers(
       serializeUser(user, {
         includeInactiveMemberships: true,
         allowedSchoolIds,
+        includeMembershipDetails: true,
       }),
     ),
   );

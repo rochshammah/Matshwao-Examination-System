@@ -46,6 +46,34 @@ export const gradeCodeEnum = pgEnum("grade_code", [
   "U",
 ]);
 
+export const studentGenderEnum = pgEnum("student_gender", [
+  "female",
+  "male",
+  "other",
+  "not_specified",
+]);
+
+export const studentStatusEnum = pgEnum("student_status", [
+  "active",
+  "inactive",
+  "transferred_out",
+  "withdrawn",
+  "completed",
+]);
+
+export const enrollmentStatusEnum = pgEnum("enrollment_status", [
+  "active",
+  "completed",
+  "transferred_out",
+  "withdrawn",
+]);
+
+export const enrollmentProgressionEnum = pgEnum("enrollment_progression", [
+  "initial",
+  "promoted",
+  "repeated",
+]);
+
 export const invitationStatusEnum = pgEnum("invitation_status", [
   "pending",
   "accepted",

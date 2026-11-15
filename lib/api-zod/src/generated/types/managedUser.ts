@@ -5,8 +5,8 @@
  * Matshwao examination management platform API
  * OpenAPI spec version: 0.1.0
  */
+import type { ManagedMembership } from './managedMembership';
 import type { ManagedUserPlatformRole } from './managedUserPlatformRole';
-import type { Membership } from './membership';
 import type { UserStatus } from './userStatus';
 
 export interface ManagedUser {
@@ -16,7 +16,9 @@ export interface ManagedUser {
   status: UserStatus;
   /** @nullable */
   platformRole: ManagedUserPlatformRole;
-  memberships: Membership[];
+  /** @nullable */
+  emailVerifiedAt: Date | null;
+  memberships: ManagedMembership[];
   createdAt: Date;
   /** @nullable */
   lastSeenAt: Date | null;

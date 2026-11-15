@@ -217,10 +217,14 @@ export const GetUsersResponseItem = zod.object({
   "fullName": zod.string(),
   "status": zod.enum(['pending', 'active', 'suspended', 'deactivated']),
   "platformRole": zod.union([zod.literal('platform_admin'),zod.literal(null)]).nullable(),
+  "emailVerifiedAt": zod.coerce.date().nullable(),
   "memberships": zod.array(zod.object({
+  "membershipId": zod.string().uuid(),
   "schoolId": zod.string().uuid(),
   "schoolName": zod.string(),
-  "role": zod.enum(['platform_admin', 'super_teacher', 'teacher', 'hod'])
+  "role": zod.enum(['platform_admin', 'super_teacher', 'teacher', 'hod']),
+  "isActive": zod.boolean(),
+  "updatedAt": zod.coerce.date()
 })),
   "createdAt": zod.coerce.date(),
   "lastSeenAt": zod.coerce.date().nullable()
@@ -245,13 +249,544 @@ export const UpdateUserStatusResponse = zod.object({
   "fullName": zod.string(),
   "status": zod.enum(['pending', 'active', 'suspended', 'deactivated']),
   "platformRole": zod.union([zod.literal('platform_admin'),zod.literal(null)]).nullable(),
+  "emailVerifiedAt": zod.coerce.date().nullable(),
   "memberships": zod.array(zod.object({
+  "membershipId": zod.string().uuid(),
   "schoolId": zod.string().uuid(),
   "schoolName": zod.string(),
-  "role": zod.enum(['platform_admin', 'super_teacher', 'teacher', 'hod'])
+  "role": zod.enum(['platform_admin', 'super_teacher', 'teacher', 'hod']),
+  "isActive": zod.boolean(),
+  "updatedAt": zod.coerce.date()
 })),
   "createdAt": zod.coerce.date(),
   "lastSeenAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Activate or deactivate a school teacher membership
+ */
+export const UpdateSchoolMemberStatusParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "userId": zod.coerce.string().uuid()
+})
+
+export const UpdateSchoolMemberStatusBody = zod.object({
+  "isActive": zod.boolean()
+})
+
+export const UpdateSchoolMemberStatusResponse = zod.object({
+  "membershipId": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "schoolName": zod.string(),
+  "role": zod.enum(['platform_admin', 'super_teacher', 'teacher', 'hod']),
+  "isActive": zod.boolean(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Search students and their annual enrolments
+ */
+export const getStudentsQuerySearchMax = 120;
+
+export const getStudentsQueryLimitDefault = 50;
+export const getStudentsQueryLimitMax = 100;
+
+export const getStudentsQueryOffsetDefault = 0;
+export const getStudentsQueryOffsetMin = 0;
+
+
+
+export const GetStudentsQueryParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "search": zod.coerce.string().max(getStudentsQuerySearchMax).optional(),
+  "academicYearId": zod.coerce.string().uuid().optional(),
+  "status": zod.enum(['active', 'inactive', 'transferred_out', 'withdrawn', 'completed']).optional(),
+  "limit": zod.coerce.number().int().min(1).max(getStudentsQueryLimitMax).default(getStudentsQueryLimitDefault),
+  "offset": zod.coerce.number().int().min(getStudentsQueryOffsetMin).default(getStudentsQueryOffsetDefault)
+})
+
+export const getStudentsResponseItemsItemCurrentEnrollmentOneStandardNumberMax = 7;
+
+export const getStudentsResponseTotalMin = 0;
+
+export const getStudentsResponseLimitMax = 100;
+
+export const getStudentsResponseOffsetMin = 0;
+
+
+
+export const GetStudentsResponse = zod.object({
+  "items": zod.array(zod.object({
+  "student": zod.object({
+  "id": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "gender": zod.enum(['female', 'male', 'other', 'not_specified']),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "guardianName": zod.string().nullable(),
+  "guardianContact": zod.string().nullable(),
+  "guardianRelationship": zod.string().nullable(),
+  "status": zod.enum(['active', 'inactive', 'transferred_out', 'withdrawn', 'completed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "currentEnrollment": zod.union([zod.object({
+  "id": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(getStudentsResponseItemsItemCurrentEnrollmentOneStandardNumberMax),
+  "classId": zod.string().uuid(),
+  "classCode": zod.enum(['A', 'B', 'C']),
+  "status": zod.enum(['active', 'completed', 'transferred_out', 'withdrawn']),
+  "progression": zod.enum(['initial', 'promoted', 'repeated']),
+  "enrolledOn": zod.coerce.date(),
+  "notes": zod.string().nullable()
+}),zod.null()])
+})),
+  "total": zod.number().int().min(getStudentsResponseTotalMin),
+  "limit": zod.number().int().min(1).max(getStudentsResponseLimitMax),
+  "offset": zod.number().int().min(getStudentsResponseOffsetMin)
+})
+
+
+/**
+ * @summary Create a student profile and initial annual enrolment
+ */
+export const CreateStudentParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const createStudentBodyStudentNumberMax = 40;
+
+export const createStudentBodyFullNameMin = 2;
+export const createStudentBodyFullNameMax = 160;
+
+export const createStudentBodyGuardianNameMax = 160;
+
+export const createStudentBodyGuardianContactMax = 100;
+
+export const createStudentBodyGuardianRelationshipMax = 80;
+
+export const createStudentBodyConfirmedPossibleDuplicateDefault = false;
+
+export const CreateStudentBody = zod.object({
+  "studentNumber": zod.string().max(createStudentBodyStudentNumberMax).nullish(),
+  "fullName": zod.string().min(createStudentBodyFullNameMin).max(createStudentBodyFullNameMax),
+  "gender": zod.enum(['female', 'male', 'other', 'not_specified']),
+  "dateOfBirth": zod.coerce.date().nullish(),
+  "guardianName": zod.string().max(createStudentBodyGuardianNameMax).nullish(),
+  "guardianContact": zod.string().max(createStudentBodyGuardianContactMax).nullish(),
+  "guardianRelationship": zod.string().max(createStudentBodyGuardianRelationshipMax).nullish(),
+  "academicYearId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "classId": zod.string().uuid(),
+  "enrolledOn": zod.coerce.date(),
+  "confirmedPossibleDuplicate": zod.boolean().default(createStudentBodyConfirmedPossibleDuplicateDefault)
+})
+
+export const createStudentResponseEnrollmentsItemStandardNumberMax = 7;
+
+
+
+export const CreateStudentResponse = zod.object({
+  "student": zod.object({
+  "id": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "gender": zod.enum(['female', 'male', 'other', 'not_specified']),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "guardianName": zod.string().nullable(),
+  "guardianContact": zod.string().nullable(),
+  "guardianRelationship": zod.string().nullable(),
+  "status": zod.enum(['active', 'inactive', 'transferred_out', 'withdrawn', 'completed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "enrollments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(createStudentResponseEnrollmentsItemStandardNumberMax),
+  "classId": zod.string().uuid(),
+  "classCode": zod.enum(['A', 'B', 'C']),
+  "status": zod.enum(['active', 'completed', 'transferred_out', 'withdrawn']),
+  "progression": zod.enum(['initial', 'promoted', 'repeated']),
+  "enrolledOn": zod.coerce.date(),
+  "notes": zod.string().nullable()
+})),
+  "transfers": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "previousStandardNumber": zod.number().int(),
+  "previousClassCode": zod.enum(['A', 'B', 'C']),
+  "newStandardNumber": zod.number().int(),
+  "newClassCode": zod.enum(['A', 'B', 'C']),
+  "effectiveOn": zod.coerce.date(),
+  "reason": zod.string().nullable(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "examinationResults": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "examinationId": zod.string().uuid(),
+  "examinationName": zod.string(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "marksAwarded": zod.number(),
+  "maximumMarks": zod.number().nullable(),
+  "grade": zod.union([zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),zod.null()]),
+  "recordedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Find likely duplicate profiles before creating a student
+ */
+export const FindPossibleStudentMatchesParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const findPossibleStudentMatchesBodyFullNameMin = 2;
+export const findPossibleStudentMatchesBodyFullNameMax = 160;
+
+export const findPossibleStudentMatchesBodyStudentNumberMax = 40;
+
+
+
+export const FindPossibleStudentMatchesBody = zod.object({
+  "fullName": zod.string().min(findPossibleStudentMatchesBodyFullNameMin).max(findPossibleStudentMatchesBodyFullNameMax),
+  "studentNumber": zod.string().max(findPossibleStudentMatchesBodyStudentNumberMax).nullish(),
+  "dateOfBirth": zod.coerce.date().nullish()
+})
+
+export const findPossibleStudentMatchesResponseSimilarityMin = 0;
+export const findPossibleStudentMatchesResponseSimilarityMax = 100;
+
+
+
+export const FindPossibleStudentMatchesResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "status": zod.enum(['active', 'inactive', 'transferred_out', 'withdrawn', 'completed']),
+  "similarity": zod.number().int().min(findPossibleStudentMatchesResponseSimilarityMin).max(findPossibleStudentMatchesResponseSimilarityMax),
+  "reasons": zod.array(zod.string())
+})
+export const FindPossibleStudentMatchesResponse = zod.array(FindPossibleStudentMatchesResponseItem)
+
+
+/**
+ * @summary Get a student profile and preserved academic history
+ */
+export const GetStudentHistoryParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "studentId": zod.coerce.string().uuid()
+})
+
+export const getStudentHistoryResponseEnrollmentsItemStandardNumberMax = 7;
+
+
+
+export const GetStudentHistoryResponse = zod.object({
+  "student": zod.object({
+  "id": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "gender": zod.enum(['female', 'male', 'other', 'not_specified']),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "guardianName": zod.string().nullable(),
+  "guardianContact": zod.string().nullable(),
+  "guardianRelationship": zod.string().nullable(),
+  "status": zod.enum(['active', 'inactive', 'transferred_out', 'withdrawn', 'completed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "enrollments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(getStudentHistoryResponseEnrollmentsItemStandardNumberMax),
+  "classId": zod.string().uuid(),
+  "classCode": zod.enum(['A', 'B', 'C']),
+  "status": zod.enum(['active', 'completed', 'transferred_out', 'withdrawn']),
+  "progression": zod.enum(['initial', 'promoted', 'repeated']),
+  "enrolledOn": zod.coerce.date(),
+  "notes": zod.string().nullable()
+})),
+  "transfers": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "previousStandardNumber": zod.number().int(),
+  "previousClassCode": zod.enum(['A', 'B', 'C']),
+  "newStandardNumber": zod.number().int(),
+  "newClassCode": zod.enum(['A', 'B', 'C']),
+  "effectiveOn": zod.coerce.date(),
+  "reason": zod.string().nullable(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "examinationResults": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "examinationId": zod.string().uuid(),
+  "examinationName": zod.string(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "marksAwarded": zod.number(),
+  "maximumMarks": zod.number().nullable(),
+  "grade": zod.union([zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),zod.null()]),
+  "recordedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Edit a student's profile without deleting historical records
+ */
+export const UpdateStudentParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "studentId": zod.coerce.string().uuid()
+})
+
+export const updateStudentBodyFullNameMin = 2;
+export const updateStudentBodyFullNameMax = 160;
+
+export const updateStudentBodyGuardianNameMax = 160;
+
+export const updateStudentBodyGuardianContactMax = 100;
+
+export const updateStudentBodyGuardianRelationshipMax = 80;
+
+
+
+export const UpdateStudentBody = zod.object({
+  "fullName": zod.string().min(updateStudentBodyFullNameMin).max(updateStudentBodyFullNameMax),
+  "gender": zod.enum(['female', 'male', 'other', 'not_specified']),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "guardianName": zod.string().max(updateStudentBodyGuardianNameMax).nullable(),
+  "guardianContact": zod.string().max(updateStudentBodyGuardianContactMax).nullable(),
+  "guardianRelationship": zod.string().max(updateStudentBodyGuardianRelationshipMax).nullable(),
+  "status": zod.enum(['active', 'inactive'])
+})
+
+export const UpdateStudentResponse = zod.object({
+  "id": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "gender": zod.enum(['female', 'male', 'other', 'not_specified']),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "guardianName": zod.string().nullable(),
+  "guardianContact": zod.string().nullable(),
+  "guardianRelationship": zod.string().nullable(),
+  "status": zod.enum(['active', 'inactive', 'transferred_out', 'withdrawn', 'completed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Move a student and preserve the class transfer history
+ */
+export const TransferStudentParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "studentId": zod.coerce.string().uuid()
+})
+
+export const transferStudentBodyReasonMax = 500;
+
+
+
+export const TransferStudentBody = zod.object({
+  "academicYearId": zod.string().uuid(),
+  "classId": zod.string().uuid(),
+  "effectiveOn": zod.coerce.date(),
+  "reason": zod.string().max(transferStudentBodyReasonMax).nullish()
+})
+
+export const transferStudentResponseEnrollmentsItemStandardNumberMax = 7;
+
+
+
+export const TransferStudentResponse = zod.object({
+  "student": zod.object({
+  "id": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "gender": zod.enum(['female', 'male', 'other', 'not_specified']),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "guardianName": zod.string().nullable(),
+  "guardianContact": zod.string().nullable(),
+  "guardianRelationship": zod.string().nullable(),
+  "status": zod.enum(['active', 'inactive', 'transferred_out', 'withdrawn', 'completed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "enrollments": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(transferStudentResponseEnrollmentsItemStandardNumberMax),
+  "classId": zod.string().uuid(),
+  "classCode": zod.enum(['A', 'B', 'C']),
+  "status": zod.enum(['active', 'completed', 'transferred_out', 'withdrawn']),
+  "progression": zod.enum(['initial', 'promoted', 'repeated']),
+  "enrolledOn": zod.coerce.date(),
+  "notes": zod.string().nullable()
+})),
+  "transfers": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "previousStandardNumber": zod.number().int(),
+  "previousClassCode": zod.enum(['A', 'B', 'C']),
+  "newStandardNumber": zod.number().int(),
+  "newClassCode": zod.enum(['A', 'B', 'C']),
+  "effectiveOn": zod.coerce.date(),
+  "reason": zod.string().nullable(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+})),
+  "examinationResults": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "examinationId": zod.string().uuid(),
+  "examinationName": zod.string(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "marksAwarded": zod.number(),
+  "maximumMarks": zod.number().nullable(),
+  "grade": zod.union([zod.enum(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K', 'L', 'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U']),zod.null()]),
+  "recordedAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Preview student outcomes for an academic year transition
+ */
+export const GetPromotionPreviewQueryParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "sourceAcademicYearId": zod.coerce.string().uuid(),
+  "targetAcademicYearId": zod.coerce.string().uuid()
+})
+
+export const getPromotionPreviewResponseStudentsItemEnrollmentStandardNumberMax = 7;
+
+export const getPromotionPreviewResponseStudentsItemAvailableClassesItemStandardNumberMax = 7;
+
+export const getPromotionPreviewResponseAlreadyEnrolledCountMin = 0;
+
+
+
+export const GetPromotionPreviewResponse = zod.object({
+  "sourceAcademicYearId": zod.string().uuid(),
+  "sourceAcademicYearName": zod.string(),
+  "targetAcademicYearId": zod.string().uuid(),
+  "targetAcademicYearName": zod.string(),
+  "students": zod.array(zod.object({
+  "student": zod.object({
+  "id": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "gender": zod.enum(['female', 'male', 'other', 'not_specified']),
+  "dateOfBirth": zod.coerce.date().nullable(),
+  "guardianName": zod.string().nullable(),
+  "guardianContact": zod.string().nullable(),
+  "guardianRelationship": zod.string().nullable(),
+  "status": zod.enum(['active', 'inactive', 'transferred_out', 'withdrawn', 'completed']),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "enrollment": zod.object({
+  "id": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "startsOn": zod.coerce.date(),
+  "endsOn": zod.coerce.date(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(getPromotionPreviewResponseStudentsItemEnrollmentStandardNumberMax),
+  "classId": zod.string().uuid(),
+  "classCode": zod.enum(['A', 'B', 'C']),
+  "status": zod.enum(['active', 'completed', 'transferred_out', 'withdrawn']),
+  "progression": zod.enum(['initial', 'promoted', 'repeated']),
+  "enrolledOn": zod.coerce.date(),
+  "notes": zod.string().nullable()
+}),
+  "suggestedOutcome": zod.enum(['promote', 'complete']),
+  "targetStandardNumber": zod.number().int().nullable(),
+  "availableClasses": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int().min(1).max(getPromotionPreviewResponseStudentsItemAvailableClassesItemStandardNumberMax),
+  "code": zod.enum(['A', 'B', 'C'])
+}))
+})),
+  "alreadyEnrolledCount": zod.number().int().min(getPromotionPreviewResponseAlreadyEnrolledCountMin)
+})
+
+
+/**
+ * @summary Confirm selected student promotion and progression outcomes
+ */
+export const ConfirmStudentPromotionParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const confirmStudentPromotionBodyDecisionsItemReasonMax = 500;
+
+export const confirmStudentPromotionBodyDecisionsMax = 1000;
+
+
+
+export const ConfirmStudentPromotionBody = zod.object({
+  "sourceAcademicYearId": zod.string().uuid(),
+  "targetAcademicYearId": zod.string().uuid(),
+  "decisions": zod.array(zod.object({
+  "studentId": zod.string().uuid(),
+  "action": zod.enum(['promote', 'repeat', 'withdraw', 'transfer_out', 'complete']),
+  "targetClassId": zod.string().uuid().nullish(),
+  "reason": zod.string().max(confirmStudentPromotionBodyDecisionsItemReasonMax).nullish()
+})).min(1).max(confirmStudentPromotionBodyDecisionsMax)
+})
+
+export const ConfirmStudentPromotionResponse = zod.object({
+  "processedCount": zod.number().int(),
+  "enrolledCount": zod.number().int(),
+  "completedCount": zod.number().int(),
+  "withdrawnCount": zod.number().int(),
+  "transferredOutCount": zod.number().int(),
+  "results": zod.array(zod.object({
+  "studentId": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "action": zod.enum(['promote', 'repeat', 'withdraw', 'transfer_out', 'complete']),
+  "newEnrollmentId": zod.string().uuid().nullable()
+}))
 })
 
 

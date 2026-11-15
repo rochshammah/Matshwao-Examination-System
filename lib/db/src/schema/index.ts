@@ -26,3 +26,6 @@ export * from "./invitations";
 export * from "./audit-logs";
 export * from "./notifications";
 export * from "./academic";
+export * from "./students";
+export * from "./student-enrollments";
+export * from "./student-examinations";
