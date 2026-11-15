@@ -7,16 +7,16 @@ Matshwao is a multi-school examination management system for Botswana schools. I
 - Initial school: Diphetogo Primary School
 - Timezone: `Africa/Gaborone`
 - Currency: Botswana pula (BWP), only where currency is relevant
-- Phase 1 scope: secure sign-in, school-scoped identity and access, school/user administration, audit activity, notifications, and responsive role-aware application shell
+- Delivered through Phase 2: secure sign-in, school-scoped identity and access, school/user administration, audit activity, notifications, academic structure, configurable subjects and grading, examination configuration snapshots, and a responsive role-aware application shell
 
-Exam setup, students, classes, subjects, marks entry, analytics, and report generation are future phases and are not represented by placeholder functionality in Phase 1.
+Student records, marks entry, analytics, and report generation remain future phases. Phase 2 provides academic years and exam configuration snapshots, but not marks entry or examination reporting.
 
 ## Roles and access
 
 - **Platform administrator**: authorized cross-school access; create and suspend/reactivate schools; view users and activity across schools; activate, suspend, and deactivate accounts.
-- **Super Teacher**: school-scoped academic administrator; manage membership invitations and view users/activity for schools where they hold an active Super Teacher membership.
-- **Teacher**: access only their active school membership. Marks entry is not in Phase 1.
-- **HOD**: read-only access within their school membership. Department-specific academic access is not in Phase 1 because departments and academic records are not yet implemented.
+- **Super Teacher**: school-scoped academic administrator; manage membership invitations and view users/activity for schools where they hold an active Super Teacher membership; configure academic years, classes, subjects, and grading.
+- **Teacher**: access only their active school membership. Marks entry is not yet implemented.
+- **HOD**: read-only access within their school membership. A Super Teacher can assign active HOD members to the school's academic departments.
 
 The platform administrator role is global. Super Teacher, Teacher, and HOD roles are stored per school. Backend authorization is mandatory; frontend visibility is not a security boundary.
 
@@ -35,7 +35,11 @@ Every school-owned record has a school relationship. Users can belong to more th
 
 Audit records use a nullable school reference for authorized platform-wide actions. Notifications belong to one user and are only readable or writable by that user.
 
+## Academic structure and configuration
+
+Each school has Infant (Standards 1–3), Middle (4–5), and Upper (6–7) departments; Standards 1–7; and A/B/C class records. Class records default to inactive so each school activates only the classes it uses. Schools configure their own academic years, subjects, per-standard maximum marks, CAPA and overall-result flags, and complete A–U grading scale. Examinations retain a snapshot of the subject and grading configuration used at creation, including any exam-specific overrides.
+
 ## Technology in this workspace
 
-The current Replit workspace already uses a pnpm monorepo, React, TypeScript, Vite, Express, and PostgreSQL with Drizzle ORM. Phase 1 preserves that existing database layer rather than adding Prisma alongside it or replacing the workspace foundation. Database access uses `DATABASE_URL`, so the schema remains PostgreSQL-compatible; Vercel, Render, and Neon deployment are not configured by this phase.
+The current Replit workspace uses a pnpm monorepo, React, TypeScript, Vite, Express, and PostgreSQL with Drizzle ORM. The project preserves that existing database layer rather than adding Prisma alongside it or replacing the workspace foundation. Database access uses `DATABASE_URL`; Vercel, Render, and Neon deployment configuration is not included.
 

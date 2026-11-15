@@ -9,7 +9,7 @@
     "start": "node --enable-source-maps ./dist/index.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:unit": "vitest run src/lib/authorization.test.ts src/lib/academicValidation.test.ts",
-    "test:integration": "vitest run src/lib/academic.integration.test.ts"
+    "test:integration": "NODE_ENV=development vitest run src/lib/academic.integration.test.ts"
   },
   "dependencies": {
     "@clerk/express": "^2.1.88",

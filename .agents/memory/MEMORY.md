@@ -1,0 +1,1 @@
+- [Academic school scoping](academic-school-scoping.md) — validate same-school relationships in server writes and integration tests when composite references complicate schema pushes.

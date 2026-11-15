@@ -87,14 +87,14 @@ export async function createExaminationWithConfigurationSnapshot(input: {
     }
 
     const subjectSettings = configuredSubjects.map((subject) => ({
-        subjectId: subject.subjectId,
-        subjectName: subject.subjectName,
-        standardId: subject.standardId,
-        standardNumber: subject.standardNumber,
-        maximumMarks: Number(subject.maximumMarks),
-        isCapa: subject.isCapa,
-        includeInOverall: subject.includeInOverall,
-      }));
+      subjectId: subject.subjectId,
+      subjectName: subject.subjectName,
+      standardId: subject.standardId,
+      standardNumber: subject.standardNumber,
+      maximumMarks: Number(subject.maximumMarks),
+      isCapa: subject.isCapa,
+      includeInOverall: subject.includeInOverall,
+    }));
     const subjectByAssignment = new Map(
       subjectSettings.map((subject) => [
         `${subject.subjectId}:${subject.standardId}`,
@@ -144,7 +144,11 @@ export async function createExaminationWithConfigurationSnapshot(input: {
 
     const [examination] = await tx
       .insert(examinationsTable)
-      .values(input)
+      .values({
+        schoolId: input.schoolId,
+        academicYearId: input.academicYearId,
+        name: input.name,
+      })
       .returning();
     if (!examination) {
       throw new Error("Examination creation returned no row.");

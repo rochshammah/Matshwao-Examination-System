@@ -3,7 +3,6 @@ import {
   boolean,
   check,
   date,
-  foreignKey,
   index,
   jsonb,
   numeric,
@@ -45,10 +44,6 @@ export const departmentsTable = pgTable(
       table.schoolId,
       table.name,
     ),
-    uniqueIndex("school_departments_school_id_id_unique").on(
-      table.schoolId,
-      table.id,
-    ),
     index("school_departments_school_idx").on(table.schoolId),
     check(
       "school_departments_standard_range_check",
@@ -76,10 +71,6 @@ export const standardsTable = pgTable(
     uniqueIndex("school_standards_school_number_unique").on(
       table.schoolId,
       table.number,
-    ),
-    uniqueIndex("school_standards_school_id_id_unique").on(
-      table.schoolId,
-      table.id,
     ),
     index("school_standards_department_idx").on(table.departmentId),
     check(
@@ -140,10 +131,6 @@ export const academicYearsTable = pgTable(
       table.schoolId,
       table.name,
     ),
-    uniqueIndex("academic_years_school_id_id_unique").on(
-      table.schoolId,
-      table.id,
-    ),
     uniqueIndex("academic_years_one_active_per_school_unique")
       .on(table.schoolId)
       .where(sql`${table.status} = 'active'`),
@@ -180,10 +167,6 @@ export const subjectsTable = pgTable(
       table.schoolId,
       sql`lower(${table.name})`,
     ),
-    uniqueIndex("school_subjects_school_id_id_unique").on(
-      table.schoolId,
-      table.id,
-    ),
     index("school_subjects_school_active_idx").on(
       table.schoolId,
       table.isActive,
@@ -198,8 +181,12 @@ export const subjectStandardSettingsTable = pgTable(
     schoolId: uuid("school_id")
       .notNull()
       .references(() => schoolsTable.id, { onDelete: "cascade" }),
-    subjectId: uuid("subject_id").notNull(),
-    standardId: uuid("standard_id").notNull(),
+    subjectId: uuid("subject_id")
+      .notNull()
+      .references(() => subjectsTable.id, { onDelete: "cascade" }),
+    standardId: uuid("standard_id")
+      .notNull()
+      .references(() => standardsTable.id, { onDelete: "cascade" }),
     maximumMarks: numeric("maximum_marks", { precision: 8, scale: 2 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -219,16 +206,6 @@ export const subjectStandardSettingsTable = pgTable(
       table.id,
     ),
     index("subject_standard_settings_standard_idx").on(table.standardId),
-    foreignKey({
-      name: "subject_standard_settings_subject_school_fk",
-      columns: [table.schoolId, table.subjectId],
-      foreignColumns: [subjectsTable.schoolId, subjectsTable.id],
-    }).onDelete("cascade"),
-    foreignKey({
-      name: "subject_standard_settings_standard_school_fk",
-      columns: [table.schoolId, table.standardId],
-      foreignColumns: [standardsTable.schoolId, standardsTable.id],
-    }).onDelete("cascade"),
     check(
       "subject_standard_settings_maximum_marks_check",
       sql`${table.maximumMarks} > 0`,
@@ -276,22 +253,15 @@ export const examinationsTable = pgTable(
     schoolId: uuid("school_id")
       .notNull()
       .references(() => schoolsTable.id, { onDelete: "cascade" }),
-    academicYearId: uuid("academic_year_id").notNull(),
+    academicYearId: uuid("academic_year_id")
+      .notNull()
+      .references(() => academicYearsTable.id, { onDelete: "restrict" }),
     name: varchar("name", { length: 160 }).notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (table) => [
-    uniqueIndex("examinations_school_id_id_unique").on(
-      table.schoolId,
-      table.id,
-    ),
-    foreignKey({
-      name: "examinations_school_year_fk",
-      columns: [table.schoolId, table.academicYearId],
-      foreignColumns: [academicYearsTable.schoolId, academicYearsTable.id],
-    }).onDelete("restrict"),
     index("examinations_school_year_idx").on(
       table.schoolId,
       table.academicYearId,
@@ -319,7 +289,9 @@ export const examinationConfigurationSnapshotsTable = pgTable(
     schoolId: uuid("school_id")
       .notNull()
       .references(() => schoolsTable.id, { onDelete: "cascade" }),
-    examinationId: uuid("examination_id").notNull(),
+    examinationId: uuid("examination_id")
+      .notNull()
+      .references(() => examinationsTable.id, { onDelete: "restrict" }),
     schemaVersion: smallint("schema_version").notNull().default(1),
     configuration: jsonb("configuration")
       .$type<ExaminationConfigurationSnapshot>()
@@ -336,11 +308,6 @@ export const examinationConfigurationSnapshotsTable = pgTable(
       table.schoolId,
       table.createdAt,
     ),
-    foreignKey({
-      name: "examination_configuration_snapshots_school_exam_fk",
-      columns: [table.schoolId, table.examinationId],
-      foreignColumns: [examinationsTable.schoolId, examinationsTable.id],
-    }).onDelete("restrict"),
   ],
 );
 

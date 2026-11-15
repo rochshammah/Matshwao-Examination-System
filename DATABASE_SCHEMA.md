@@ -1,6 +1,6 @@
 # Matshwao — Database Schema
 
-The Phase 1 schema uses PostgreSQL and Drizzle ORM. UUIDs are primary keys. Timestamps are stored with timezone information. Use schema changes additively and preserve existing production data.
+Matshwao uses PostgreSQL and Drizzle ORM. UUIDs are primary keys. Timestamps are stored with timezone information. Use schema changes additively and preserve existing production data.
 
 ## Tables
 
@@ -68,6 +68,43 @@ The Phase 1 schema uses PostgreSQL and Drizzle ORM. UUIDs are primary keys. Time
 - `title`, `body`, nullable `read_at`
 - `created_at`
 - index on `(user_id, created_at)`
+
+## Academic configuration (Phase 2)
+
+### `school_departments`
+
+- School-owned Infant, Middle, and Upper departments, with their standard ranges
+- Optional `head_of_department_user_id` assigned to an active HOD membership through the API
+- Unique department names per school
+
+### `school_standards` and `school_classes`
+
+- One Standard 1–7 record per school, assigned to a department in the same school
+- Each standard has A, B, and C class records; classes start inactive and can be activated per school
+- School scoping is derived through each class's standard
+
+### `academic_years`
+
+- School-owned name, start date, end date, and `active` or `closed` status
+- Date range must be valid; a partial unique index permits at most one active year per school
+- Closed years remain available as historical records
+
+### `school_subjects` and `subject_standard_settings`
+
+- School-specific subject name, optional code, active status, CAPA flag, and overall-result flag
+- Each subject can be assigned to one or more standards with a maximum mark per standard
+- The API verifies that assigned subjects and standards belong to the same school before saving; school-owned records retain foreign keys to their referenced entities
+
+### `school_grade_boundaries`
+
+- One configurable minimum percentage per grade A–U for each school
+- API validation requires all 21 grades in descending order, ending at U = 0%, without overlapping ranges
+
+### `examinations` and `examination_configuration_snapshots`
+
+- Examination records belong to a school and one of its academic years
+- An immutable JSONB snapshot stores the configured subject maxima, CAPA and overall settings, and A–U grade thresholds used when an examination is created
+- Exam-specific subject overrides are captured in that snapshot; later school configuration changes do not rewrite it
 
 ## Authentication sessions
 

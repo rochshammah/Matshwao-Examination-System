@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 import {
   academicYearsTable,
@@ -35,6 +35,29 @@ afterAll(async () => {
     await db
       .delete(examinationsTable)
       .where(eq(examinationsTable.schoolId, schoolId));
+    await db
+      .delete(membershipsTable)
+      .where(eq(membershipsTable.schoolId, schoolId));
+    const schoolStandards = await db
+      .select({ id: standardsTable.id })
+      .from(standardsTable)
+      .where(eq(standardsTable.schoolId, schoolId));
+    if (schoolStandards.length) {
+      await db
+        .delete(classesTable)
+        .where(
+          inArray(
+            classesTable.standardId,
+            schoolStandards.map((standard) => standard.id),
+          ),
+        );
+    }
+    await db
+      .delete(standardsTable)
+      .where(eq(standardsTable.schoolId, schoolId));
+    await db
+      .delete(departmentsTable)
+      .where(eq(departmentsTable.schoolId, schoolId));
     await db.delete(schoolsTable).where(eq(schoolsTable.id, schoolId));
   }
   for (const userId of userIds) {
@@ -83,7 +106,7 @@ describe("school academic configuration integration", () => {
       .from(standardsTable)
       .where(eq(standardsTable.schoolId, school.id));
     const otherClasses = await db
-      .select()
+      .select({ isActive: classesTable.isActive })
       .from(classesTable)
       .innerJoin(
         standardsTable,
@@ -94,9 +117,7 @@ describe("school academic configuration integration", () => {
       1, 2, 3, 4, 5, 6, 7,
     ]);
     expect(otherClasses).toHaveLength(21);
-    expect(otherClasses.every((row) => row.school_classes.isActive === false)).toBe(
-      true,
-    );
+    expect(otherClasses.every((row) => row.isActive === false)).toBe(true);
 
     const hodEmail = `${randomUUID()}@academic-test.invalid`;
     const [hod] = await db
@@ -193,6 +214,18 @@ describe("school academic configuration integration", () => {
     expect(editedYear?.name).toBe("Updated integration year");
     expect(editedYear?.startsOn).toBe("2027-02-01");
     expect(editedYear?.status).toBe("active");
+    await expect(
+      db
+        .insert(academicYearsTable)
+        .values({
+          schoolId: school.id,
+          name: "Second active year",
+          startsOn: "2028-01-01",
+          endsOn: "2028-12-31",
+          status: "active",
+        })
+        .returning(),
+    ).rejects.toThrow();
 
     const [subject] = await db
       .insert(subjectsTable)
