@@ -212,15 +212,10 @@ export async function updateStudentProfile(input: {
   if (!student) {
     throw new StudentLifecycleError("Student not found.", 404);
   }
-  if (
+  const hasTerminalOutcome =
     student.status === "transferred_out" ||
     student.status === "withdrawn" ||
-    student.status === "completed"
-  ) {
-    throw new StudentLifecycleError(
-      "Historical student outcomes cannot be changed in profile editing.",
-    );
-  }
+    student.status === "completed";
 
   const [updated] = await db
     .update(studentsTable)
@@ -231,7 +226,7 @@ export async function updateStudentProfile(input: {
       guardianName: input.guardianName?.trim() || null,
       guardianContact: input.guardianContact?.trim() || null,
       guardianRelationship: input.guardianRelationship?.trim() || null,
-      status: input.status,
+      status: hasTerminalOutcome ? student.status : input.status,
       updatedAt: new Date(),
     })
     .where(

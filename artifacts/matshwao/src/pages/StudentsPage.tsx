@@ -33,16 +33,27 @@ export default function StudentsPage({ current }: Props) {
 
 function useSchoolScope(current: CurrentUser) {
   const schools = useGetSchools({ status: "active" }, { query: { queryKey: getGetSchoolsQueryKey({ status: "active" }) } });
-  const schoolList = current.platformRole === "platform_admin" ? (schools.data ?? []) : [];
-  const fixedSchool = current.platformRole === "platform_admin" ? "" : current.memberships[0]?.schoolId ?? "";
+  const schoolList = current.platformRole === "platform_admin"
+    ? schools.data ?? []
+    : schools.data?.filter((school) => current.memberships.some((membership) => membership.schoolId === school.id)) ?? [];
+  const preferredSchool = current.memberships.find((membership) => membership.role === "super_teacher")?.schoolId ?? current.memberships[0]?.schoolId ?? "";
   const [selectedSchool, setSelectedSchool] = useState("");
-  const schoolId = current.platformRole === "platform_admin" ? selectedSchool : fixedSchool;
-  const schoolName = current.platformRole === "platform_admin" ? schoolList.find((s) => s.id === schoolId)?.name ?? "" : current.memberships[0]?.schoolName ?? "";
-  return { schools, schoolList, schoolId, schoolName, setSelectedSchool };
+  const schoolId = current.platformRole === "platform_admin"
+    ? selectedSchool
+    : current.memberships.some((membership) => membership.schoolId === selectedSchool)
+      ? selectedSchool
+      : preferredSchool;
+  const schoolName = schoolList.find((school) => school.id === schoolId)?.name
+    ?? current.memberships.find((membership) => membership.schoolId === schoolId)?.schoolName
+    ?? "";
+  const canManage = current.platformRole === "platform_admin"
+    || current.memberships.some((membership) => membership.schoolId === schoolId && membership.role === "super_teacher");
+  const canChooseSchool = current.platformRole === "platform_admin" || schoolList.length > 1;
+  return { schools, schoolList, schoolId, schoolName, canManage, canChooseSchool, setSelectedSchool };
 }
 
 function StudentDirectory({ current }: Props) {
-  const { schools, schoolList, schoolId, schoolName, setSelectedSchool } = useSchoolScope(current);
+  const { schools, schoolList, schoolId, schoolName, canManage, canChooseSchool, setSelectedSchool } = useSchoolScope(current);
   const [search, setSearch] = useState("");
   const [offset, setOffset] = useState(0);
   const [createOpen, setCreateOpen] = useState(false);
@@ -50,12 +61,11 @@ function StudentDirectory({ current }: Props) {
   const config = useGetAcademicConfiguration(schoolId, { query: { queryKey: getGetAcademicConfigurationQueryKey(schoolId), enabled: Boolean(schoolId) } });
   const args = useMemo(() => ({ schoolId, search: search.trim() || undefined, limit: 100, offset }), [schoolId, search, offset]);
   const students = useGetStudents(args, { query: { queryKey: getGetStudentsQueryKey(args), enabled: Boolean(schoolId) } });
-  const canManage = current.platformRole === "platform_admin" || current.memberships.some((m) => m.role === "super_teacher");
   return <div className="student-page">
     <div className="page-heading student-heading"><div><div className="eyebrow">STUDENT RECORDS · {schoolName || "SCHOOL WORKSPACE"}</div><h1>Students</h1><p>Permanent profiles, annual enrolments, and the full school journey.</p></div>
       {canManage && <button className="button-primary" type="button" onClick={() => setCreateOpen(true)} disabled={!schoolId || config.isLoading} data-testid="button-add-student"><Plus size={16} /> Add student</button>}
     </div>
-    {current.platformRole === "platform_admin" && <label className="student-school-picker"><span>School workspace</span><select value={schoolId} onChange={(e) => { setSelectedSchool(e.target.value); setOffset(0); setNotice(""); }} data-testid="select-students-school"><option value="">Choose a school</option>{schoolList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+    {canChooseSchool && <label className="student-school-picker"><span>School workspace</span><select value={schoolId} onChange={(e) => { setSelectedSchool(e.target.value); setOffset(0); setNotice(""); }} data-testid="select-students-school"><option value="">Choose a school</option>{schoolList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
     {!canManage && <div className="student-readonly"><ShieldCheck size={16} /> Read-only student access. Only Platform Admins and Super Teachers can manage student records.</div>}
     {notice && <div className="student-notice" role="status" data-testid="status-student-success">{notice}<button onClick={() => setNotice("")} data-testid="button-dismiss-student-notice">Dismiss</button></div>}
     <div className="student-toolbar"><div className="search-field"><Search size={16} /><input value={search} onChange={(e) => { setSearch(e.target.value); setOffset(0); }} placeholder="Search name or student number…" aria-label="Search students" data-testid="input-search-students" /></div><span className="toolbar-label"><Users size={15} /> {students.data?.total ?? "—"} profiles</span></div>
@@ -72,7 +82,8 @@ function StudentDirectory({ current }: Props) {
 
 function CreateStudentDialog({ schoolId, config, onClose, onCreated }: { schoolId: string; config: AcademicConfiguration; onClose: () => void; onCreated: (name: string) => void }) {
   const cache = useQueryClient();
-  const form = useForm<StudentForm>({ defaultValues: { studentNumber: "", fullName: "", gender: "not_specified", dateOfBirth: "", guardianName: "", guardianContact: "", guardianRelationship: "", academicYearId: "", standardId: "", classId: "", enrolledOn: today() } });
+  const activeYear = config.academicYears.find((year) => year.status === "active");
+  const form = useForm<StudentForm>({ defaultValues: { studentNumber: "", fullName: "", gender: "not_specified", dateOfBirth: "", guardianName: "", guardianContact: "", guardianRelationship: "", academicYearId: activeYear?.id ?? "", standardId: "", classId: "", enrolledOn: activeYear?.startsOn ?? today() } });
   const [matches, setMatches] = useState<PossibleStudentMatch[] | null>(null);
   const [confirmed, setConfirmed] = useState(false);
   const [matchError, setMatchError] = useState("");
@@ -85,6 +96,7 @@ function CreateStudentDialog({ schoolId, config, onClose, onCreated }: { schoolI
   const standard = config.standards.find((item) => item.id === form.watch("standardId"));
   const classes = standard?.classes.filter((item) => item.isActive) ?? [];
   const years = config.academicYears.filter((year) => year.status === "active");
+  const selectedYear = years.find((year) => year.id === form.watch("academicYearId"));
   async function submit(values: StudentForm) {
     setMatchError("");
     if (!confirmed) {
@@ -112,10 +124,10 @@ function CreateStudentDialog({ schoolId, config, onClose, onCreated }: { schoolI
           <label>Relationship<input {...form.register("guardianRelationship")} data-testid="input-student-guardian-relationship"/></label>
         </div>
         <div className="form-section-title">Initial annual enrolment</div><div className="student-form-grid">
-          <label>Academic year<select required {...form.register("academicYearId")} data-testid="select-student-year"><option value="">Select year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
+           <label>Academic year<select required {...form.register("academicYearId", { onChange: (event) => { const year = years.find((item) => item.id === event.target.value); if (year) form.setValue("enrolledOn", year.startsOn, { shouldValidate: true }); } })} data-testid="select-student-year"><option value="">Select year</option>{years.map((year) => <option key={year.id} value={year.id}>{year.name}</option>)}</select></label>
           <label>Standard<select required {...form.register("standardId", { onChange: () => form.setValue("classId", "") })} data-testid="select-student-standard"><option value="">Select standard</option>{config.standards.map((item) => <option key={item.id} value={item.id}>Standard {item.number} · {item.departmentName}</option>)}</select></label>
           <label>Class<select required {...form.register("classId")} data-testid="select-student-class"><option value="">Select class</option>{classes.map((item) => <option key={item.id} value={item.id}>{item.code}</option>)}</select></label>
-          <label>Enrolled on<input required type="date" {...form.register("enrolledOn")} data-testid="input-student-enrolled-on"/></label>
+           <label>Enrolled on<input required type="date" min={selectedYear?.startsOn} max={selectedYear?.endsOn} {...form.register("enrolledOn")} data-testid="input-student-enrolled-on"/></label>
         </div>
         {(matchError || create.isError) && <p className="form-error" role="alert" data-testid="error-create-student">{matchError || "Student profile could not be created. Review the details and try again."}</p>}
         <div className="form-actions"><button type="button" className="button-secondary" onClick={onClose} data-testid="button-cancel-create-student">Cancel</button><button className="button-primary" disabled={match.isPending || create.isPending || !years.length} type="submit" data-testid="button-submit-create-student">{match.isPending ? "Checking records…" : create.isPending ? "Creating…" : "Review & create"} <ArrowRight size={15}/></button></div>
@@ -124,26 +136,25 @@ function CreateStudentDialog({ schoolId, config, onClose, onCreated }: { schoolI
 }
 
 function StudentProfilePage({ current, studentId }: Props & { studentId: string }) {
-  const { schoolId, schoolName, schools, schoolList, setSelectedSchool } = useSchoolScope(current);
+  const { schoolId, schoolName, schools, schoolList, canManage, canChooseSchool, setSelectedSchool } = useSchoolScope(current);
   const [, setLocation] = useLocation();
-  const canManage = current.platformRole === "platform_admin" || current.memberships.some((m) => m.role === "super_teacher");
   const history = useGetStudentHistory(schoolId, studentId, { query: { queryKey: getGetStudentHistoryQueryKey(schoolId, studentId), enabled: Boolean(schoolId && studentId) } });
   const config = useGetAcademicConfiguration(schoolId, { query: { queryKey: getGetAcademicConfigurationQueryKey(schoolId), enabled: Boolean(schoolId) } });
   const cache = useQueryClient();
   const [editing, setEditing] = useState(false); const [transferring, setTransferring] = useState(false); const [notice, setNotice] = useState("");
-  const update = useUpdateStudent({ mutation: { onSuccess: () => { cache.invalidateQueries({ queryKey: getGetStudentHistoryQueryKey(schoolId, studentId) }); setEditing(false); setNotice("Student profile updated."); } } });
-  const transfer = useTransferStudent({ mutation: { onSuccess: () => { cache.invalidateQueries({ queryKey: getGetStudentHistoryQueryKey(schoolId, studentId) }); setTransferring(false); setNotice("Class transfer recorded."); } } });
+  const update = useUpdateStudent({ mutation: { onSuccess: () => { cache.invalidateQueries({ queryKey: getGetStudentHistoryQueryKey(schoolId, studentId) }); cache.invalidateQueries({ queryKey: getGetStudentsQueryKey() }); setEditing(false); setNotice("Student profile updated."); } } });
+  const transfer = useTransferStudent({ mutation: { onSuccess: () => { cache.invalidateQueries({ queryKey: getGetStudentHistoryQueryKey(schoolId, studentId) }); cache.invalidateQueries({ queryKey: getGetStudentsQueryKey() }); setTransferring(false); setNotice("Class transfer recorded."); } } });
   const student = history.data?.student;
-  if (current.platformRole === "platform_admin" && !schoolId) return <div className="student-page"><PageBack/><label className="student-school-picker">School workspace<select value="" onChange={(e) => setSelectedSchool(e.target.value)} data-testid="select-profile-school"><option value="">Choose a school</option>{schoolList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div>;
+   if (canChooseSchool && !schoolId) return <div className="student-page"><PageBack/><label className="student-school-picker">School workspace<select value="" onChange={(e) => setSelectedSchool(e.target.value)} data-testid="select-profile-school"><option value="">Choose a school</option>{schoolList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></div>;
   return <div className="student-page"><PageBack/>
-    {current.platformRole === "platform_admin" && <label className="student-school-picker"><span>School workspace</span><select value={schoolId} onChange={(e) => setSelectedSchool(e.target.value)} data-testid="select-profile-school">{schoolList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
+     {canChooseSchool && <label className="student-school-picker"><span>School workspace</span><select value={schoolId} onChange={(e) => setSelectedSchool(e.target.value)} data-testid="select-profile-school"><option value="">Choose a school</option>{schoolList.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>}
     {notice && <div className="student-notice" role="status" data-testid="status-profile-feedback">{notice}<button onClick={() => setNotice("")} data-testid="button-dismiss-profile-feedback">Dismiss</button></div>}
     {history.isLoading ? <div className="student-list-skeleton"><div className="student-skeleton"/><div className="student-skeleton"/><div className="student-skeleton"/></div>
       : history.isError || !history.data ? <div className="student-error" role="alert">This student record could not be loaded. <button onClick={() => history.refetch()} data-testid="button-retry-student-history">Retry</button></div>
       : <>
-        <section className="profile-hero"><div className="profile-monogram">{student?.fullName.split(/\s+/).map((x) => x[0]).slice(0,2).join("").toUpperCase()}</div><div className="profile-hero-copy"><span className="eyebrow">{schoolName} · STUDENT PROFILE</span><h1 data-testid="text-student-profile-name">{student?.fullName}</h1><p><span className="student-number">{student?.studentNumber}</span><span className={`student-status student-status-${student?.status}`}>{label(student?.status ?? "")}</span></p></div><div className="profile-actions">{canManage && <><button className="button-secondary" onClick={() => setEditing(true)} data-testid="button-edit-student">Edit profile</button><button className="button-primary" disabled={!history.data.enrollments.some((e) => e.status === "active")} onClick={() => setTransferring(true)} data-testid="button-transfer-student">Record transfer</button></>}</div></section>
+         <section className="profile-hero"><div className="profile-monogram">{student?.fullName.split(/\s+/).map((x) => x[0]).slice(0,2).join("").toUpperCase()}</div><div className="profile-hero-copy"><span className="eyebrow">{schoolName} · STUDENT PROFILE</span><h1 data-testid="text-student-profile-name">{student?.fullName}</h1><p><span className="student-number">{student?.studentNumber}</span><span className={`student-status student-status-${student?.status}`}>{label(student?.status ?? "")}</span></p></div><div className="profile-actions">{canManage && <><button className="button-secondary" onClick={() => setEditing(true)} data-testid="button-edit-student">Edit profile</button><button className="button-primary" disabled={student?.status !== "active" || !history.data.enrollments.some((e) => e.status === "active")} onClick={() => setTransferring(true)} data-testid="button-transfer-student">Record transfer</button></>}</div></section>
         {!canManage && <div className="student-readonly"><ShieldCheck size={16}/> You have read-only access to student records.</div>}
-        <div className="profile-facts"><Fact label="Date of birth" value={dateLabel(student?.dateOfBirth)}/><Fact label="Gender" value={label(student?.gender ?? "")}/><Fact label="Guardian" value={student?.guardianName || "Not recorded"}/><Fact label="Guardian contact" value={student?.guardianContact || "Not recorded"}/></div>
+         <div className="profile-facts"><Fact label="Date of birth" value={dateLabel(student?.dateOfBirth)}/><Fact label="Gender" value={label(student?.gender ?? "")}/><Fact label="Guardian" value={student?.guardianName || "Not recorded"}/><Fact label="Guardian contact" value={student?.guardianContact || "Not recorded"}/><Fact label="Relationship" value={student?.guardianRelationship || "Not recorded"}/><Fact label="Profile created" value={dateLabel(student?.createdAt)}/></div>
         <section className="history-section"><div className="section-head"><div><span className="eyebrow">SCHOOL JOURNEY</span><h2>Enrolment & class history</h2></div><span className="history-count"><History size={14}/>{history.data.enrollments.length} enrolments · {history.data.transfers.length} transfers</span></div>
           {!history.data.enrollments.length && <div className="student-empty compact"><CalendarDays size={20}/><p>No enrolment history recorded.</p></div>}
           <div className="journey-list">{history.data.enrollments.map((e) => <article className="journey-row" key={e.id} data-testid={`enrollment-${e.id}`}><span className="journey-marker"/><div><div className="journey-title"><b>{e.academicYearName}</b><span className={`student-status student-status-${e.status}`}>{label(e.status)}</span></div><p>Standard {e.standardNumber} · Class {e.classCode}<span> / {label(e.progression)}</span></p><small>Enrolled {dateLabel(e.enrolledOn)} · {dateLabel(e.startsOn)} – {dateLabel(e.endsOn)}</small>{e.notes && <small>{e.notes}</small>}</div></article>)}
@@ -168,7 +179,8 @@ function EditStudentDialog({ student, pending, error, onClose, onSubmit }: { stu
 }
 function TransferDialog({ enrollments, config, pending, error, onClose, onSubmit }: { enrollments: Array<{ academicYearId: string; standardId: string; standardNumber: number; classId: string; classCode: string; status: string }>; config: AcademicConfiguration; pending: boolean; error: boolean; onClose: () => void; onSubmit: (data: StudentTransferInput) => void }) {
   const current = enrollments.find((e) => e.status === "active");
-  const form = useForm<StudentTransferInput>({ defaultValues: { academicYearId: current?.academicYearId ?? "", classId: "", effectiveOn: today(), reason: "" } });
+  const transferYear = config.academicYears.find((year) => year.id === current?.academicYearId);
+  const form = useForm<StudentTransferInput>({ defaultValues: { academicYearId: current?.academicYearId ?? "", classId: "", effectiveOn: transferYear?.startsOn ?? today(), reason: "" } });
   const std = config.standards.find((s) => s.id === current?.standardId);
-  return <div className="student-modal-backdrop"><section className="student-modal" role="dialog" aria-modal="true"><header><div><span className="eyebrow">SAME-STANDARD MOVE</span><h2>Record class transfer</h2><p>Move within Standard {current?.standardNumber}. Standard changes belong in annual progression.</p></div><button className="icon-button" onClick={onClose} aria-label="Close" data-testid="button-close-transfer">×</button></header>{!current ? <p>No active enrolment is available for transfer.</p> : <Form {...form}><form className="student-form" onSubmit={form.handleSubmit(onSubmit)}><div className="transfer-from">Current placement <b>Standard {current.standardNumber} · Class {current.classCode}</b></div><div className="student-form-grid"><label>Academic year<select required {...form.register("academicYearId")} data-testid="select-transfer-year"><option value={current.academicYearId}>{config.academicYears.find((y) => y.id === current.academicYearId)?.name ?? "Current year"}</option></select></label><label>New class<select required {...form.register("classId")} data-testid="select-transfer-class"><option value="">Select class</option>{std?.classes.filter((c) => c.isActive && c.id !== current.classId).map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}</select></label><label>Effective on<input type="date" required {...form.register("effectiveOn")} data-testid="input-transfer-date"/></label><label className="form-wide">Reason<input maxLength={500} {...form.register("reason")} data-testid="input-transfer-reason"/></label></div>{error && <p className="form-error" role="alert">Transfer could not be recorded.</p>}<div className="form-actions"><button type="button" className="button-secondary" onClick={onClose} data-testid="button-cancel-transfer">Cancel</button><button className="button-primary" disabled={pending} data-testid="button-submit-transfer">{pending ? "Recording…" : "Record transfer"} <ArrowRight size={15}/></button></div></form></Form>}</section></div>;
+   return <div className="student-modal-backdrop"><section className="student-modal" role="dialog" aria-modal="true"><header><div><span className="eyebrow">SAME-STANDARD MOVE</span><h2>Record class transfer</h2><p>Move within Standard {current?.standardNumber}. Standard changes belong in annual progression.</p></div><button className="icon-button" onClick={onClose} aria-label="Close" data-testid="button-close-transfer">×</button></header>{!current ? <p>No active enrolment is available for transfer.</p> : <Form {...form}><form className="student-form" onSubmit={form.handleSubmit(onSubmit)}><div className="transfer-from">Current placement <b>Standard {current.standardNumber} · Class {current.classCode}</b></div><div className="student-form-grid"><label>Academic year<select required {...form.register("academicYearId")} data-testid="select-transfer-year"><option value={current.academicYearId}>{transferYear?.name ?? "Current year"}</option></select></label><label>New class<select required {...form.register("classId")} data-testid="select-transfer-class"><option value="">Select class</option>{std?.classes.filter((c) => c.isActive && c.id !== current.classId).map((c) => <option key={c.id} value={c.id}>{c.code}</option>)}</select></label><label>Effective on<input type="date" required min={transferYear?.startsOn} max={transferYear?.endsOn} {...form.register("effectiveOn")} data-testid="input-transfer-date"/></label><label className="form-wide">Reason<input maxLength={500} {...form.register("reason")} data-testid="input-transfer-reason"/></label></div>{error && <p className="form-error" role="alert">Transfer could not be recorded.</p>}<div className="form-actions"><button type="button" className="button-secondary" onClick={onClose} data-testid="button-cancel-transfer">Cancel</button><button className="button-primary" disabled={pending} data-testid="button-submit-transfer">{pending ? "Recording…" : "Record transfer"} <ArrowRight size={15}/></button></div></form></Form>}</section></div>;
 }

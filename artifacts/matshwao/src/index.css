@@ -358,10 +358,15 @@ html { min-width: 320px; }
 .promotion-totals b { font: 750 26px var(--font-display); color: hsl(var(--primary)); }
 .promotion-totals span, .promotion-totals small { color: hsl(var(--muted-foreground)); font-size: 8px; }
 .promotion-totals small { margin-top: 5px; }
-.promotion-table { min-width: 900px; }
+.promotion-table { min-width: 950px; }
 .promotion-table td { padding: 10px 12px; }
 .promotion-table td:first-child b { font-size: 10px; }
 .promotion-table select { height: 33px; min-width: 135px; padding: 0 8px; font-size: 9px; }
+.progression-selection-tools { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 0 1px 11px; color: hsl(var(--muted-foreground)); font-size: 9px; }
+.progression-selection-tools > div { display: flex; gap: 7px; }
+.progression-selection-tools .button-secondary { min-height: 30px; padding: 6px 10px; font-size: 9px; }
+.promotion-table th:first-child, .promotion-table td:first-child { width: 38px; text-align: center; }
+.promotion-table th:first-child input, .promotion-table td:first-child input { width: 15px; height: 15px; accent-color: hsl(var(--primary)); cursor: pointer; }
 .suggestion-tag { display: inline-flex; border-radius: 20px; padding: 5px 8px; background: #f2eddf; color: #806a3d; font-size: 8px; font-weight: 700; white-space: nowrap; }
 .promotion-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 3px; color: hsl(var(--muted-foreground)); font-size: 9px; }
 .promotion-footer .button-primary { min-height: 36px; padding: 9px 13px; font-size: 10px; }
@@ -386,6 +391,8 @@ html { min-width: 320px; }
   .progression-setup { grid-template-columns: 1fr; padding: 14px; }.progression-step { grid-column: auto; }
   .promotion-summary { align-items: flex-start; flex-direction: column; }.promotion-totals { justify-items: start; }
   .promotion-footer { align-items: stretch; flex-direction: column; }.promotion-footer button { width: 100%; }
+  .progression-selection-tools { align-items: flex-start; flex-direction: column; }
+  .progression-selection-tools > div { width: 100%; }.progression-selection-tools .button-secondary { flex: 1; }
   .student-table { min-width: 690px; }
 }
 
