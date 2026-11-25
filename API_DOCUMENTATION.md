@@ -15,8 +15,17 @@ Base path: `/api`. The browser uses Clerk's same-origin session cookie. All auth
 | `POST` | `/schools/{schoolId}/members` | Platform administrator or that school's Super Teacher | Invite a new member or add a verified existing user to the school |
 | `GET` | `/users` | Platform administrator or Super Teacher | Search users within permitted school scope |
 | `PATCH` | `/users/{userId}/status` | Platform administrator | Activate, suspend, or deactivate an account |
+| `PATCH` | `/schools/{schoolId}/members/{userId}/status` | Platform administrator or that school's Super Teacher | Activate or deactivate teacher access; Super Teachers can manage teacher memberships only |
 | `GET` | `/notifications` | Active account | List the signed-in user's notifications, optionally unread-only |
 | `PATCH` | `/notifications/{notificationId}/read` | Notification owner | Mark a notification as read |
+| `GET` | `/students` | Active school member or platform administrator | Search permanent student profiles by name or student number; optionally scope to an academic year or status |
+| `POST` | `/schools/{schoolId}/student-duplicate-check` | Platform administrator or that school's Super Teacher | Check same-school possible matches before creating a profile |
+| `POST` | `/schools/{schoolId}/students` | Platform administrator or that school's Super Teacher | Create a permanent profile and its first annual enrolment; possible matches require explicit review |
+| `GET` | `/schools/{schoolId}/students/{studentId}` | Active school member or platform administrator | Read enrolments, transfer history, and recorded exam results |
+| `PATCH` | `/schools/{schoolId}/students/{studentId}` | Platform administrator or that school's Super Teacher | Update profile details without deleting or rewriting history |
+| `POST` | `/schools/{schoolId}/students/{studentId}/transfers` | Platform administrator or that school's Super Teacher | Change class within the current standard and record transfer history |
+| `GET` | `/promotion-preview` | Platform administrator or that school's Super Teacher | Preview eligible students and available destination classes |
+| `POST` | `/schools/{schoolId}/promotions` | Platform administrator or that school's Super Teacher | Confirm selected promotions, repetitions, completion, withdrawal, or transfer-out outcomes |
 | `GET` | `/academic/schools/{schoolId}/configuration` | Active school member or platform administrator | Read departments, HOD options, standards/classes, academic years, subjects, and grading settings |
 | `PATCH` | `/academic/schools/{schoolId}/departments/{departmentId}` | Platform administrator or that school's Super Teacher | Assign or clear a department HOD |
 | `PATCH` | `/academic/schools/{schoolId}/classes/{classId}` | Platform administrator or that school's Super Teacher | Activate or deactivate a school class |
@@ -27,6 +36,8 @@ Base path: `/api`. The browser uses Clerk's same-origin session cookie. All auth
 | `PUT` | `/academic/schools/{schoolId}/grade-boundaries` | Platform administrator or that school's Super Teacher | Save the school's complete A–U grading scale |
 
 Inputs and successful responses are defined in `lib/api-spec/openapi.yaml`, validated through generated Zod schemas, and used by generated React Query hooks. Unauthorized requests return `401`; role/scope failures return `403`; missing records return `404`.
+
+Student IDs and enrolments are retained; ordinary student management has no delete endpoint. The promotion workflow does not infer outcomes from marks. Teacher allocation and marks-entry workflows remain out of scope.
 
 ## Bootstrap configuration
 

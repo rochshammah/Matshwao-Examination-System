@@ -7,15 +7,15 @@ Matshwao is a multi-school examination management system for Botswana schools. I
 - Initial school: Diphetogo Primary School
 - Timezone: `Africa/Gaborone`
 - Currency: Botswana pula (BWP), only where currency is relevant
-- Delivered through Phase 2: secure sign-in, school-scoped identity and access, school/user administration, audit activity, notifications, academic structure, configurable subjects and grading, examination configuration snapshots, and a responsive role-aware application shell
+- Delivered through Phase 3: secure sign-in, school-scoped identity and access, school/user administration, audit activity, notifications, academic configuration and examination snapshots, permanent student profiles, annual enrolments, duplicate review, transfer history, and confirmed promotion/repetition.
 
-Student records, marks entry, analytics, and report generation remain future phases. Phase 2 provides academic years and exam configuration snapshots, but not marks entry or examination reporting.
+Marks entry, examination teacher-allocation workflows, analytics, and report generation remain future phases. Examination results already recorded in the database can be viewed in a student's history.
 
 ## Roles and access
 
 - **Platform administrator**: authorized cross-school access; create and suspend/reactivate schools; view users and activity across schools; activate, suspend, and deactivate accounts.
 - **Super Teacher**: school-scoped academic administrator; manage membership invitations and view users/activity for schools where they hold an active Super Teacher membership; configure academic years, classes, subjects, and grading.
-- **Teacher**: access only their active school membership. Marks entry is not yet implemented.
+- **Teacher**: access only their active school membership. A Super Teacher can activate or deactivate teacher access. Teachers cannot assign themselves to classes or examinations; marks entry is not yet implemented.
 - **HOD**: read-only access within their school membership. A Super Teacher can assign active HOD members to the school's academic departments.
 
 The platform administrator role is global. Super Teacher, Teacher, and HOD roles are stored per school. Backend authorization is mandatory; frontend visibility is not a security boundary.
@@ -34,6 +34,8 @@ The platform administrator role is global. Super Teacher, Teacher, and HOD roles
 Every school-owned record has a school relationship. Users can belong to more than one school, with a role per membership. Ordinary users only receive data for active schools where they have an active membership. Only platform administrators can access cross-school records.
 
 Audit records use a nullable school reference for authorized platform-wide actions. Notifications belong to one user and are only readable or writable by that user.
+
+Student profiles are permanent and separate from annual enrolments. A school may record one enrolment per student per academic year; transfers and progression preserve prior placement and examination history. Possible profile duplicates are reviewed by an authorized school administrator and are never merged automatically.
 
 ## Academic structure and configuration
 

@@ -159,7 +159,10 @@ export async function getStudentPage(
         inArray(studentEnrollmentsTable.studentId, studentIds),
         ...(input.academicYearId
           ? [eq(studentEnrollmentsTable.academicYearId, input.academicYearId)]
-          : []),
+          : [
+              eq(academicYearsTable.status, "active"),
+              eq(studentEnrollmentsTable.status, "active"),
+            ]),
       ),
     )
     .orderBy(

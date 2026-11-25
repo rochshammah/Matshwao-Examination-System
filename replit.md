@@ -7,9 +7,12 @@ Matshwao is a multi-school examination management system for Botswana schools, b
 - `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
+- `pnpm --filter @workspace/api-server run test:unit` — API authorization, academic validation, and student matching unit tests
+- `pnpm --filter @workspace/api-server run test:integration` — development-database academic and student lifecycle tests
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Set up the existing Clerk Auth integration before using sign-in or protected API routes; keep its keys in Replit's auth/secrets configuration, never source files.
 
 ## Stack
 
@@ -40,7 +43,7 @@ Matshwao is a multi-school examination management system for Botswana schools, b
 
 ## Product
 
-Phase 1 provides secure sign-in, school/user administration, scoped dashboards, audit activity, and user notifications. Academic records and marks entry are later phases.
+Phase 1 provides secure sign-in, school/user administration, scoped dashboards, audit activity, and user notifications. Phase 2 adds academic configuration. Phase 3 adds permanent student profiles, annual enrolments, transfers, historical results, and confirmed progression. Marks entry, examination teacher allocation workflows, analytics, and report generation remain future work.
 
 ## User preferences
 

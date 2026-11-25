@@ -22,6 +22,17 @@
 - Built responsive academic configuration pages for departments, classes, academic years, subjects, and grading.
 - Added unit and database integration tests for validation, CRUD behavior, snapshots, and school isolation.
 
+## Completed in Phase 3
+
+- Extended the existing school and user management paths: platform administrators manage schools, verify account state, and invite/manage Super Teachers; Super Teachers manage school teachers, HOD assignments, and teacher access. Teachers cannot assign themselves to classes or examinations.
+- Added permanent student profiles with optional guardian details, per-school case-insensitive student number uniqueness, and automatic `STU-######` numbering.
+- Added same-school duplicate checks by student number, similar name, and available date of birth. The workflow shows possible matches and requires an explicit choice to continue; it never merges records automatically.
+- Added one annual enrolment per student per academic year, with standard, class, status, enrolment date, and promotion/repetition history.
+- Added editable profile details, searchable student directory across current and previous enrolments, student history, class-transfer history, and previously recorded examination results.
+- Added preview-and-confirm student progression for selected students, including promotion, repetition, completion, withdrawal, and transfer-out. Promotion and repetition create new annual enrolments without deleting prior history, and outcomes are never calculated automatically from marks.
+- Added examination teacher allocation data structures only; allocation workflows remain for Phase 4.
+- Added integration coverage for duplicate handling, school isolation, generated student numbers, search, enrolment, transfers, promotion, repetition, exits, and preserved examination history.
+
 ## Verification completed
 
 - Full workspace TypeScript check passed.
@@ -35,9 +46,13 @@
 - Phase 2 development database schema push and idempotent academic seed completed.
 - API and web workflows restarted successfully; `/api/healthz` returns 200 and the academic API correctly requires sign-in.
 - The academic configuration screens remain unverified in a signed-in browser session.
+- Phase 3 full workspace typecheck passed.
+- Phase 3 API unit tests passed: 12 tests, including student duplicate-matching behavior.
+- Development schema push completed; academic and student lifecycle integration tests passed: 2 test suites, including historical enrolment, transfer, and examination-result retention.
 
 ## Remaining setup and limits
 
+- The current imported Replit workspace does not have Clerk Auth configured. Protected API routes and signed-in screens cannot be verified or used until authentication is connected.
 - Set `INITIAL_PLATFORM_ADMIN_EMAIL` to a verified address before claiming the first platform administrator.
 - Signed-in role-specific screens and Clerk invitation acceptance still need a real account to verify.
 - Vercel, Render, and Neon deployment configuration is not included.
@@ -46,7 +61,7 @@
 
 - This workspace's existing database layer is Drizzle, not Prisma. Phase 1 preserves it rather than introducing a second ORM or replacing the scaffold.
 - Clerk manages passwords, resets, verification, and browser sessions; Matshwao stores application roles and school memberships.
-- Examination snapshots are ready, but student records, marks entry, analytics, and reporting remain future phases.
+- Student profiles, enrolments, and history are implemented. Marks-entry and examination teacher-allocation workflows, analytics, and reporting remain future phases.
 
 ## Next recommended phase
 

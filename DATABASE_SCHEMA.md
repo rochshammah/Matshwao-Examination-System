@@ -106,6 +106,33 @@ Matshwao uses PostgreSQL and Drizzle ORM. UUIDs are primary keys. Timestamps are
 - An immutable JSONB snapshot stores the configured subject maxima, CAPA and overall settings, and A–U grade thresholds used when an examination is created
 - Exam-specific subject overrides are captured in that snapshot; later school configuration changes do not rewrite it
 
+## Student profiles and annual lifecycle (Phase 3)
+
+### `students` and `student_number_counters`
+
+- `students` stores a permanent, school-scoped profile: a unique student number, full name, gender, optional date of birth and guardian details, lifecycle status, creator, and timestamps.
+- Student numbers are unique case-insensitively within a school. When one is not supplied, a locked per-school counter reserves the next `STU-######` number.
+- Duplicate checks compare names, student numbers, and available dates of birth within the selected school. Possible matches are shown for review; profiles are never merged automatically.
+- Student profiles are not deleted through ordinary student management.
+
+### `student_enrollments`
+
+- Each record links one student to one school, academic year, standard, and class, with enrolment date, status, progression type, creator, and optional notes.
+- A unique `(school_id, student_id, academic_year_id)` index allows at most one annual enrolment per student.
+- Promotion and repetition create a new enrolment and complete the previous enrolment; past enrolments remain available as history.
+- The API validates that each academic year, standard, and class belongs to the selected school. Related tables retain regular foreign keys; school ownership is checked in the server write path.
+
+### `student_class_transfers`
+
+- An append-only history of same-standard class changes, including previous and new classes, effective date, academic year, optional reason, and responsible user.
+- The current class is reflected on the annual enrolment; the transfer row preserves the prior placement.
+
+### `student_exam_results` and `examination_teacher_allocations`
+
+- Student examination results retain links to the student, annual enrolment, examination, subject, academic year, marks, and grade for historical display.
+- `examination_teacher_allocations` contains the school, year, examination, class, teacher, assigning user, and timestamp needed for future allocation workflows.
+- Teacher allocation and marks-entry workflows are not part of Phase 3.
+
 ## Authentication sessions
 
 Clerk owns password storage, email verification, reset flows, and browser sessions. Matshwao does not store passwords or duplicate Clerk sessions in PostgreSQL.
