@@ -1,4 +1,5 @@
 import app from "./app";
+import { processExaminationLifecycle } from "./lib/examinationNotifications";
 import { logger } from "./lib/logger";
 
 const rawPort = process.env["PORT"];
@@ -23,3 +24,14 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
 });
+
+// Time-driven examination notifications (opening, approaching deadline,
+// closure). They are also generated lazily whenever examinations are read, and
+// mark-entry locking never depends on this timer: it is computed per request.
+const LIFECYCLE_INTERVAL_MS = 60_000;
+const lifecycleTimer = setInterval(() => {
+  processExaminationLifecycle().catch((err: unknown) => {
+    logger.error({ err }, "Examination lifecycle processing failed");
+  });
+}, LIFECYCLE_INTERVAL_MS);
+lifecycleTimer.unref();

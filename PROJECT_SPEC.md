@@ -9,13 +9,15 @@ Matshwao is a multi-school examination management system for Botswana schools. I
 - Currency: Botswana pula (BWP), only where currency is relevant
 - Delivered through Phase 3: secure sign-in, school-scoped identity and access, school/user administration, audit activity, notifications, academic configuration and examination snapshots, permanent student profiles, annual enrolments, duplicate review, transfer history, and confirmed promotion/repetition.
 
-Marks entry, examination teacher-allocation workflows, analytics, and report generation remain future phases. Examination results already recorded in the database can be viewed in a student's history.
+- Phase 4 adds examination sessions with a teacher mark-entry window (Africa/Gaborone), class-level teacher allocations, deadline extension and reopening with audit, in-app examination notifications, a monitoring dashboard, and result publication control.
+
+Marks entry, analytics, and report generation remain future phases. Examination results already recorded in the database can be viewed in a student's history.
 
 ## Roles and access
 
 - **Platform administrator**: authorized cross-school access; create and suspend/reactivate schools; view users and activity across schools; activate, suspend, and deactivate accounts.
 - **Super Teacher**: school-scoped academic administrator; manage membership invitations and view users/activity for schools where they hold an active Super Teacher membership; configure academic years, classes, subjects, and grading.
-- **Teacher**: access only their active school membership. A Super Teacher can activate or deactivate teacher access. Teachers cannot assign themselves to classes or examinations; marks entry is not yet implemented.
+- **Teacher**: access only their active school membership. A Super Teacher can activate or deactivate teacher access. Teachers cannot assign themselves to classes or examinations, and cannot extend or reopen them. A teacher can enter marks (once that feature exists) only for classes they are allocated to, and only inside the mark-entry window.
 - **HOD**: read-only access within their school membership. A Super Teacher can assign active HOD members to the school's academic departments.
 
 The platform administrator role is global. Super Teacher, Teacher, and HOD roles are stored per school. Backend authorization is mandatory; frontend visibility is not a security boundary.
@@ -45,3 +47,6 @@ Each school has Infant (Standards 1–3), Middle (4–5), and Upper (6–7) depa
 
 The current Replit workspace uses a pnpm monorepo, React, TypeScript, Vite, Express, and PostgreSQL with Drizzle ORM. The project preserves that existing database layer rather than adding Prisma alongside it or replacing the workspace foundation. Database access uses `DATABASE_URL`; Vercel, Render, and Neon deployment configuration is not included.
 
+## Examination management
+
+Examinations belong to an academic year and carry a mark-entry window: the period in which teachers may enter and edit marks. It is not the date students write. The phase is derived from the stored times and the server clock, so mark entry locks automatically at the closing time; the backend decides, not the frontend. Teachers are allocated per examination and per class and cover every subject in that class. Only a Super Teacher (or platform administrator) creates examinations, allocates teachers, extends or reopens the window (with a recorded reason), and publishes results. Result publication is independent of mark-entry locking, and there is no mark-submission or approval workflow.

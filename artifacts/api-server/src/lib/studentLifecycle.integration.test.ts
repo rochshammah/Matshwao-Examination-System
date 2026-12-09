@@ -325,11 +325,11 @@ describe("student lifecycle integration", () => {
 
     const [promotedHistory, repeatHistory, withdrawHistory, transferOutHistory, completedHistory] =
       await Promise.all([
-        getStudentHistory(school.id, promoted.student.id),
-        getStudentHistory(school.id, repeated.student.id),
-        getStudentHistory(school.id, withdrawn.student.id),
-        getStudentHistory(school.id, transferredOut.student.id),
-        getStudentHistory(school.id, completed.student.id),
+        getStudentHistory(school.id, promoted.student.id, undefined, { includeUnpublishedResults: true }),
+        getStudentHistory(school.id, repeated.student.id, undefined, { includeUnpublishedResults: true }),
+        getStudentHistory(school.id, withdrawn.student.id, undefined, { includeUnpublishedResults: true }),
+        getStudentHistory(school.id, transferredOut.student.id, undefined, { includeUnpublishedResults: true }),
+        getStudentHistory(school.id, completed.student.id, undefined, { includeUnpublishedResults: true }),
       ]);
     expect(promotedHistory?.enrollments).toHaveLength(2);
     expect(promotedHistory?.enrollments).toEqual(

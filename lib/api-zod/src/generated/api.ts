@@ -1514,6 +1514,8 @@ export const GetNotificationsResponseItem = zod.object({
   "id": zod.string().uuid(),
   "title": zod.string(),
   "body": zod.string(),
+  "kind": zod.string().nullable().describe('Category such as examination.allocated or examination.deadline_extended.'),
+  "examinationId": zod.string().uuid().nullable().describe('The related examination, when the notification is about one.'),
   "readAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date()
 })
@@ -1531,8 +1533,1151 @@ export const MarkNotificationReadResponse = zod.object({
   "id": zod.string().uuid(),
   "title": zod.string(),
   "body": zod.string(),
+  "kind": zod.string().nullable().describe('Category such as examination.allocated or examination.deadline_extended.'),
+  "examinationId": zod.string().uuid().nullable().describe('The related examination, when the notification is about one.'),
   "readAt": zod.coerce.date().nullable(),
   "createdAt": zod.coerce.date()
+})
+
+
+/**
+ * Super Teachers, platform administrators and HODs see every examination in the school. Teachers only see examinations they are allocated to, limited to their own classes.
+ * @summary List examinations visible to the signed-in user
+ */
+export const ListExaminationsParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const listExaminationsResponseSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const ListExaminationsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(listExaminationsResponseSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListExaminationsResponse = zod.array(ListExaminationsResponseItem)
+
+
+/**
+ * @summary Create an examination (Super Teacher)
+ */
+export const CreateExaminationParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const createExaminationBodyNameMin = 2;
+export const createExaminationBodyNameMax = 160;
+
+export const createExaminationBodyDescriptionMax = 2000;
+
+export const createExaminationBodyMarkEntryOpensAtMax = 40;
+
+export const createExaminationBodyMarkEntryClosesAtMax = 40;
+
+
+export const createExaminationBodySettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const CreateExaminationBody = zod.object({
+  "academicYearId": zod.string().uuid(),
+  "name": zod.string().min(createExaminationBodyNameMin).max(createExaminationBodyNameMax),
+  "description": zod.string().max(createExaminationBodyDescriptionMax).nullish(),
+  "markEntryOpensAt": zod.string().max(createExaminationBodyMarkEntryOpensAtMax),
+  "markEntryClosesAt": zod.string().max(createExaminationBodyMarkEntryClosesAtMax),
+  "classIds": zod.array(zod.string().uuid()).min(1),
+  "subjectIds": zod.array(zod.string().uuid()).optional().describe('Defaults to every configured subject of the participating standards.'),
+  "subjectOverrides": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "maximumMarks": zod.number().optional(),
+  "isCapa": zod.boolean().optional(),
+  "includeInOverall": zod.boolean().optional()
+})).optional(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(createExaminationBodySettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}).optional()
+}).describe('Mark-entry times are the period in which teachers may enter and edit marks, not the dates students write the examination. Values without an offset (for example 2026-06-01T08:00) are read as Africa/Gaborone time.\n')
+
+export const createExaminationResponseExaminationSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const CreateExaminationResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(createExaminationResponseExaminationSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standards": zod.array(zod.object({
+  "standardNumber": zod.number().int(),
+  "maximumMarks": zod.number()
+}))
+})),
+  "deadlineChanges": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "kind": zod.enum(['extension', 'reopening']),
+  "previousClosesAt": zod.coerce.date(),
+  "newClosesAt": zod.coerce.date(),
+  "reason": zod.string(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Get one examination with its classes, subjects and deadline history
+ */
+export const GetExaminationParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const getExaminationResponseExaminationSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const GetExaminationResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(getExaminationResponseExaminationSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standards": zod.array(zod.object({
+  "standardNumber": zod.number().int(),
+  "maximumMarks": zod.number()
+}))
+})),
+  "deadlineChanges": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "kind": zod.enum(['extension', 'reopening']),
+  "previousClosesAt": zod.coerce.date(),
+  "newClosesAt": zod.coerce.date(),
+  "reason": zod.string(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * Name, description and settings can change until the examination is archived. The mark-entry window can be edited only before mark entry opens; use the extension and reopening endpoints afterwards. Participating classes and subjects can change only while the examination is a draft.
+ * @summary Edit an examination (Super Teacher)
+ */
+export const UpdateExaminationParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const updateExaminationBodyNameMin = 2;
+export const updateExaminationBodyNameMax = 160;
+
+export const updateExaminationBodyDescriptionMax = 2000;
+
+export const updateExaminationBodyMarkEntryOpensAtMax = 40;
+
+export const updateExaminationBodyMarkEntryClosesAtMax = 40;
+
+
+export const updateExaminationBodySettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const UpdateExaminationBody = zod.object({
+  "name": zod.string().min(updateExaminationBodyNameMin).max(updateExaminationBodyNameMax).optional(),
+  "description": zod.string().max(updateExaminationBodyDescriptionMax).nullish(),
+  "markEntryOpensAt": zod.string().max(updateExaminationBodyMarkEntryOpensAtMax).optional(),
+  "markEntryClosesAt": zod.string().max(updateExaminationBodyMarkEntryClosesAtMax).optional(),
+  "classIds": zod.array(zod.string().uuid()).min(1).optional(),
+  "subjectIds": zod.array(zod.string().uuid()).optional(),
+  "subjectOverrides": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "maximumMarks": zod.number().optional(),
+  "isCapa": zod.boolean().optional(),
+  "includeInOverall": zod.boolean().optional()
+})).optional(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(updateExaminationBodySettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}).optional()
+})
+
+export const updateExaminationResponseExaminationSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const UpdateExaminationResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(updateExaminationResponseExaminationSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standards": zod.array(zod.object({
+  "standardNumber": zod.number().int(),
+  "maximumMarks": zod.number()
+}))
+})),
+  "deadlineChanges": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "kind": zod.enum(['extension', 'reopening']),
+  "previousClosesAt": zod.coerce.date(),
+  "newClosesAt": zod.coerce.date(),
+  "reason": zod.string(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Activate, return to draft, or archive an examination (Super Teacher)
+ */
+export const SetExaminationStatusParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const SetExaminationStatusBody = zod.object({
+  "status": zod.enum(['draft', 'active', 'archived'])
+})
+
+export const setExaminationStatusResponseExaminationSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const SetExaminationStatusResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(setExaminationStatusResponseExaminationSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standards": zod.array(zod.object({
+  "standardNumber": zod.number().int(),
+  "maximumMarks": zod.number()
+}))
+})),
+  "deadlineChanges": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "kind": zod.enum(['extension', 'reopening']),
+  "previousClosesAt": zod.coerce.date(),
+  "newClosesAt": zod.coerce.date(),
+  "reason": zod.string(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Extend the mark-entry deadline (Super Teacher; reason required)
+ */
+export const ExtendExaminationDeadlineParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const extendExaminationDeadlineBodyClosesAtMax = 40;
+
+export const extendExaminationDeadlineBodyReasonMin = 5;
+export const extendExaminationDeadlineBodyReasonMax = 1000;
+
+
+
+export const ExtendExaminationDeadlineBody = zod.object({
+  "closesAt": zod.string().max(extendExaminationDeadlineBodyClosesAtMax).describe('New closing time. Values without an offset are read as Africa/Gaborone time.'),
+  "reason": zod.string().min(extendExaminationDeadlineBodyReasonMin).max(extendExaminationDeadlineBodyReasonMax)
+})
+
+export const extendExaminationDeadlineResponseExaminationSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const ExtendExaminationDeadlineResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(extendExaminationDeadlineResponseExaminationSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standards": zod.array(zod.object({
+  "standardNumber": zod.number().int(),
+  "maximumMarks": zod.number()
+}))
+})),
+  "deadlineChanges": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "kind": zod.enum(['extension', 'reopening']),
+  "previousClosesAt": zod.coerce.date(),
+  "newClosesAt": zod.coerce.date(),
+  "reason": zod.string(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Reopen a closed examination for more mark entry (Super Teacher; reason required)
+ */
+export const ReopenExaminationParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const reopenExaminationBodyClosesAtMax = 40;
+
+export const reopenExaminationBodyReasonMin = 5;
+export const reopenExaminationBodyReasonMax = 1000;
+
+
+
+export const ReopenExaminationBody = zod.object({
+  "closesAt": zod.string().max(reopenExaminationBodyClosesAtMax).describe('New closing time. Values without an offset are read as Africa/Gaborone time.'),
+  "reason": zod.string().min(reopenExaminationBodyReasonMin).max(reopenExaminationBodyReasonMax)
+})
+
+export const reopenExaminationResponseExaminationSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const ReopenExaminationResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(reopenExaminationResponseExaminationSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standards": zod.array(zod.object({
+  "standardNumber": zod.number().int(),
+  "maximumMarks": zod.number()
+}))
+})),
+  "deadlineChanges": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "kind": zod.enum(['extension', 'reopening']),
+  "previousClosesAt": zod.coerce.date(),
+  "newClosesAt": zod.coerce.date(),
+  "reason": zod.string(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * Independent of mark-entry locking; no submission or approval workflow is involved.
+ * @summary Publish or hide examination results and analytical reports (Super Teacher)
+ */
+export const SetExaminationResultsVisibilityParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const SetExaminationResultsVisibilityBody = zod.object({
+  "published": zod.boolean()
+})
+
+export const setExaminationResultsVisibilityResponseExaminationSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const SetExaminationResultsVisibilityResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(setExaminationResultsVisibilityResponseExaminationSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "standards": zod.array(zod.object({
+  "standardNumber": zod.number().int(),
+  "maximumMarks": zod.number()
+}))
+})),
+  "deadlineChanges": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "kind": zod.enum(['extension', 'reopening']),
+  "previousClosesAt": zod.coerce.date(),
+  "newClosesAt": zod.coerce.date(),
+  "reason": zod.string(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary List every participating class with its allocated teacher
+ */
+export const ListExaminationAllocationsParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const ListExaminationAllocationsResponseItem = zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})
+export const ListExaminationAllocationsResponse = zod.array(ListExaminationAllocationsResponseItem)
+
+
+/**
+ * @summary Allocate a teacher to one or more classes (Super Teacher)
+ */
+export const AllocateExaminationTeacherParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+
+
+
+export const AllocateExaminationTeacherBody = zod.object({
+  "teacherUserId": zod.string().uuid(),
+  "classIds": zod.array(zod.string().uuid()).min(1)
+})
+
+export const AllocateExaminationTeacherResponse = zod.object({
+  "createdCount": zod.number().int(),
+  "unchangedCount": zod.number().int(),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+}))
+})
+
+
+/**
+ * @summary Hand a class over to a different teacher (Super Teacher)
+ */
+export const ChangeExaminationAllocationParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid(),
+  "allocationId": zod.coerce.string().uuid()
+})
+
+export const ChangeExaminationAllocationBody = zod.object({
+  "teacherUserId": zod.string().uuid()
+})
+
+export const ChangeExaminationAllocationResponseItem = zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})
+export const ChangeExaminationAllocationResponse = zod.array(ChangeExaminationAllocationResponseItem)
+
+
+/**
+ * @summary Remove an allocation (Super Teacher)
+ */
+export const RemoveExaminationAllocationParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid(),
+  "allocationId": zod.coerce.string().uuid()
+})
+
+export const RemoveExaminationAllocationResponseItem = zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})
+export const RemoveExaminationAllocationResponse = zod.array(RemoveExaminationAllocationResponseItem)
+
+
+/**
+ * The backend decision that every mark-writing request must pass. It is evaluated against the server clock: before the opening time and after the closing time it returns 403.
+ * @summary Check whether the signed-in teacher may enter marks for a class right now
+ */
+export const GetMarkEntryAccessParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid(),
+  "classId": zod.coerce.string().uuid()
+})
+
+export const GetMarkEntryAccessResponse = zod.object({
+  "allowed": zod.boolean(),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable()
+})
+
+
+/**
+ * @summary Examination monitoring dashboard (active, upcoming, closed)
+ */
+export const GetExaminationMonitoringParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const getExaminationMonitoringResponseActiveItemSettingsDeadlineReminderHoursMax = 720;
+
+export const getExaminationMonitoringResponseUpcomingItemSettingsDeadlineReminderHoursMax = 720;
+
+export const getExaminationMonitoringResponseClosedItemSettingsDeadlineReminderHoursMax = 720;
+
+export const getExaminationMonitoringResponseDraftsItemSettingsDeadlineReminderHoursMax = 720;
+
+
+
+export const GetExaminationMonitoringResponse = zod.object({
+  "generatedAt": zod.coerce.date(),
+  "timezone": zod.string(),
+  "active": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(getExaminationMonitoringResponseActiveItemSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "upcoming": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(getExaminationMonitoringResponseUpcomingItemSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "closed": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(getExaminationMonitoringResponseClosedItemSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})),
+  "drafts": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "schoolId": zod.string().uuid(),
+  "academicYearId": zod.string().uuid(),
+  "academicYearName": zod.string(),
+  "name": zod.string(),
+  "description": zod.string().nullable(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "settings": zod.object({
+  "deadlineReminderHours": zod.number().int().min(1).max(getExaminationMonitoringResponseDraftsItemSettingsDeadlineReminderHoursMax).optional().describe('Hours before closing at which allocated teachers are reminded.')
+}),
+  "resultsPublished": zod.boolean(),
+  "resultsPublishedAt": zod.coerce.date().nullable(),
+  "standards": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "number": zod.number().int()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "standardId": zod.string().uuid(),
+  "standardNumber": zod.number().int(),
+  "code": zod.string(),
+  "label": zod.string(),
+  "allocationId": zod.string().uuid().nullable(),
+  "teacherUserId": zod.string().uuid().nullable(),
+  "teacherName": zod.string().nullable(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "allocatedTeachers": zod.array(zod.object({
+  "userId": zod.string().uuid(),
+  "fullName": zod.string(),
+  "email": zod.string(),
+  "classLabels": zod.array(zod.string())
+})),
+  "subjectCount": zod.number().int(),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+}))
 })
 
 

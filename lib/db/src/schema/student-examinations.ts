@@ -86,15 +86,23 @@ export const examinationTeacherAllocationsTable = pgTable(
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
-    uniqueIndex("exam_teacher_allocation_exam_class_teacher_unique").on(
+    // School rule: a class has exactly one allocated teacher per examination.
+    uniqueIndex("exam_teacher_allocation_exam_class_unique").on(
       table.examinationId,
       table.classId,
-      table.teacherUserId,
     ),
     index("exam_teacher_allocations_school_exam_idx").on(
       table.schoolId,
+      table.examinationId,
+    ),
+    index("exam_teacher_allocations_teacher_idx").on(
+      table.teacherUserId,
       table.examinationId,
     ),
   ],

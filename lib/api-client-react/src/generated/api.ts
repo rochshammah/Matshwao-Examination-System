@@ -28,12 +28,23 @@ import type {
   AcademicConfiguration,
   AcademicYearInput,
   ActivityItem,
+  AllocationChangeInput,
+  AllocationInput,
+  AllocationResult,
   BadRequestResponse,
   ClassStatusUpdate,
   CurrentUser,
   DashboardSummary,
+  DeadlineChangeInput,
   DepartmentAssignmentUpdate,
   Error,
+  Examination,
+  ExaminationClass,
+  ExaminationDetail,
+  ExaminationInput,
+  ExaminationMonitoring,
+  ExaminationStatusInput,
+  ExaminationUpdate,
   ForbiddenResponse,
   GetDashboardActivityParams,
   GetNotificationsParams,
@@ -45,6 +56,8 @@ import type {
   HealthStatus,
   ManagedMembership,
   ManagedUser,
+  MarkEntryAccess,
+  MarkEntryDenied,
   NotFoundResponse,
   Notification,
   PossibleStudentMatch,
@@ -52,6 +65,7 @@ import type {
   PromotionInput,
   PromotionPreview,
   PromotionResult,
+  ResultsVisibilityInput,
   School,
   SchoolInput,
   SchoolMemberInvite,
@@ -2932,4 +2946,1351 @@ export const useMarkNotificationRead = <TError = ErrorType<UnauthorizedResponse 
       > => {
       return useMutation(getMarkNotificationReadMutationOptions(options), queryClient);
     }
+
+export const getListExaminationsUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations`
+}
+
+/**
+ * Super Teachers, platform administrators and HODs see every examination in the school. Teachers only see examinations they are allocated to, limited to their own classes.
+ * @summary List examinations visible to the signed-in user
+ */
+export const listExaminations = async (schoolId: string, options?: Parameters<typeof customFetch>[1]): Promise<Examination[]> => {
+
+  return customFetch<Examination[]>(getListExaminationsUrl(schoolId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListExaminationsQueryKey = (schoolId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examinations`
+    ] as const;
+    }
+
+
+export const getListExaminationsQueryOptions = <TData = Awaited<ReturnType<typeof listExaminations>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListExaminationsQueryKey(schoolId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExaminations>>> = ({ signal }) => listExaminations(schoolId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExaminations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListExaminationsQueryResult = NonNullable<Awaited<ReturnType<typeof listExaminations>>>
+export type ListExaminationsQueryError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListExaminations<TData = Awaited<ReturnType<typeof listExaminations>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExaminations>>,
+          TError,
+          Awaited<ReturnType<typeof listExaminations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListExaminations<TData = Awaited<ReturnType<typeof listExaminations>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExaminations>>,
+          TError,
+          Awaited<ReturnType<typeof listExaminations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListExaminations<TData = Awaited<ReturnType<typeof listExaminations>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List examinations visible to the signed-in user
+ */
+
+export function useListExaminations<TData = Awaited<ReturnType<typeof listExaminations>>, TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListExaminationsQueryOptions(schoolId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateExaminationUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations`
+}
+
+/**
+ * @summary Create an examination (Super Teacher)
+ */
+export const createExamination = async (schoolId: string,
+    examinationInput: ExaminationInput, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExaminationDetail>(getCreateExaminationUrl(schoolId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(examinationInput)
+  }
+);}
+
+
+
+
+
+export const getCreateExaminationMutationKey = () => ['createExamination'] as const;
+
+export const getCreateExaminationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createExamination>>, TError,CreateExaminationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createExamination>>, TError,CreateExaminationMutationVariables, TContext> => {
+
+const mutationKey = getCreateExaminationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createExamination>>, CreateExaminationMutationVariables> = (props) => {
+          const {schoolId,data} = props ?? {};
+
+          return  createExamination(schoolId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateExaminationMutationResult = NonNullable<Awaited<ReturnType<typeof createExamination>>>
+    export type CreateExaminationMutationBody = BodyType<ExaminationInput>
+    export type CreateExaminationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>
+    export type CreateExaminationMutationVariables = {schoolId: string;data: BodyType<ExaminationInput>}
+
+    /**
+ * @summary Create an examination (Super Teacher)
+ */
+export const useCreateExamination = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createExamination>>, TError,CreateExaminationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createExamination>>,
+        TError,
+        CreateExaminationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateExaminationMutationOptions(options), queryClient);
+    }
+
+export const getGetExaminationUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}`
+}
+
+/**
+ * @summary Get one examination with its classes, subjects and deadline history
+ */
+export const getExamination = async (schoolId: string,
+    examinationId: string, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationDetail> => {
+
+  return customFetch<ExaminationDetail>(getGetExaminationUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetExaminationQueryKey = (schoolId: string,
+    examinationId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examinations/${examinationId}`
+    ] as const;
+    }
+
+
+export const getGetExaminationQueryOptions = <TData = Awaited<ReturnType<typeof getExamination>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExamination>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetExaminationQueryKey(schoolId,examinationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExamination>>> = ({ signal }) => getExamination(schoolId,examinationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined && examinationId !== null && examinationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExamination>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetExaminationQueryResult = NonNullable<Awaited<ReturnType<typeof getExamination>>>
+export type GetExaminationQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+export function useGetExamination<TData = Awaited<ReturnType<typeof getExamination>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExamination>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExamination>>,
+          TError,
+          Awaited<ReturnType<typeof getExamination>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetExamination<TData = Awaited<ReturnType<typeof getExamination>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExamination>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExamination>>,
+          TError,
+          Awaited<ReturnType<typeof getExamination>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetExamination<TData = Awaited<ReturnType<typeof getExamination>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExamination>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get one examination with its classes, subjects and deadline history
+ */
+
+export function useGetExamination<TData = Awaited<ReturnType<typeof getExamination>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExamination>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetExaminationQueryOptions(schoolId,examinationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getUpdateExaminationUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}`
+}
+
+/**
+ * Name, description and settings can change until the examination is archived. The mark-entry window can be edited only before mark entry opens; use the extension and reopening endpoints afterwards. Participating classes and subjects can change only while the examination is a draft.
+ * @summary Edit an examination (Super Teacher)
+ */
+export const updateExamination = async (schoolId: string,
+    examinationId: string,
+    examinationUpdate: ExaminationUpdate, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExaminationDetail>(getUpdateExaminationUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(examinationUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateExaminationMutationKey = () => ['updateExamination'] as const;
+
+export const getUpdateExaminationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateExamination>>, TError,UpdateExaminationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateExamination>>, TError,UpdateExaminationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateExaminationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateExamination>>, UpdateExaminationMutationVariables> = (props) => {
+          const {schoolId,examinationId,data} = props ?? {};
+
+          return  updateExamination(schoolId,examinationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateExaminationMutationResult = NonNullable<Awaited<ReturnType<typeof updateExamination>>>
+    export type UpdateExaminationMutationBody = BodyType<ExaminationUpdate>
+    export type UpdateExaminationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>
+    export type UpdateExaminationMutationVariables = {schoolId: string;examinationId: string;data: BodyType<ExaminationUpdate>}
+
+    /**
+ * @summary Edit an examination (Super Teacher)
+ */
+export const useUpdateExamination = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateExamination>>, TError,UpdateExaminationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateExamination>>,
+        TError,
+        UpdateExaminationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateExaminationMutationOptions(options), queryClient);
+    }
+
+export const getSetExaminationStatusUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/status`
+}
+
+/**
+ * @summary Activate, return to draft, or archive an examination (Super Teacher)
+ */
+export const setExaminationStatus = async (schoolId: string,
+    examinationId: string,
+    examinationStatusInput: ExaminationStatusInput, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExaminationDetail>(getSetExaminationStatusUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(examinationStatusInput)
+  }
+);}
+
+
+
+
+
+export const getSetExaminationStatusMutationKey = () => ['setExaminationStatus'] as const;
+
+export const getSetExaminationStatusMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setExaminationStatus>>, TError,SetExaminationStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setExaminationStatus>>, TError,SetExaminationStatusMutationVariables, TContext> => {
+
+const mutationKey = getSetExaminationStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setExaminationStatus>>, SetExaminationStatusMutationVariables> = (props) => {
+          const {schoolId,examinationId,data} = props ?? {};
+
+          return  setExaminationStatus(schoolId,examinationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetExaminationStatusMutationResult = NonNullable<Awaited<ReturnType<typeof setExaminationStatus>>>
+    export type SetExaminationStatusMutationBody = BodyType<ExaminationStatusInput>
+    export type SetExaminationStatusMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>
+    export type SetExaminationStatusMutationVariables = {schoolId: string;examinationId: string;data: BodyType<ExaminationStatusInput>}
+
+    /**
+ * @summary Activate, return to draft, or archive an examination (Super Teacher)
+ */
+export const useSetExaminationStatus = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setExaminationStatus>>, TError,SetExaminationStatusMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setExaminationStatus>>,
+        TError,
+        SetExaminationStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetExaminationStatusMutationOptions(options), queryClient);
+    }
+
+export const getExtendExaminationDeadlineUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/deadline-extensions`
+}
+
+/**
+ * @summary Extend the mark-entry deadline (Super Teacher; reason required)
+ */
+export const extendExaminationDeadline = async (schoolId: string,
+    examinationId: string,
+    deadlineChangeInput: DeadlineChangeInput, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExaminationDetail>(getExtendExaminationDeadlineUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deadlineChangeInput)
+  }
+);}
+
+
+
+
+
+export const getExtendExaminationDeadlineMutationKey = () => ['extendExaminationDeadline'] as const;
+
+export const getExtendExaminationDeadlineMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof extendExaminationDeadline>>, TError,ExtendExaminationDeadlineMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof extendExaminationDeadline>>, TError,ExtendExaminationDeadlineMutationVariables, TContext> => {
+
+const mutationKey = getExtendExaminationDeadlineMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof extendExaminationDeadline>>, ExtendExaminationDeadlineMutationVariables> = (props) => {
+          const {schoolId,examinationId,data} = props ?? {};
+
+          return  extendExaminationDeadline(schoolId,examinationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExtendExaminationDeadlineMutationResult = NonNullable<Awaited<ReturnType<typeof extendExaminationDeadline>>>
+    export type ExtendExaminationDeadlineMutationBody = BodyType<DeadlineChangeInput>
+    export type ExtendExaminationDeadlineMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>
+    export type ExtendExaminationDeadlineMutationVariables = {schoolId: string;examinationId: string;data: BodyType<DeadlineChangeInput>}
+
+    /**
+ * @summary Extend the mark-entry deadline (Super Teacher; reason required)
+ */
+export const useExtendExaminationDeadline = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof extendExaminationDeadline>>, TError,ExtendExaminationDeadlineMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof extendExaminationDeadline>>,
+        TError,
+        ExtendExaminationDeadlineMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExtendExaminationDeadlineMutationOptions(options), queryClient);
+    }
+
+export const getReopenExaminationUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/reopenings`
+}
+
+/**
+ * @summary Reopen a closed examination for more mark entry (Super Teacher; reason required)
+ */
+export const reopenExamination = async (schoolId: string,
+    examinationId: string,
+    deadlineChangeInput: DeadlineChangeInput, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExaminationDetail>(getReopenExaminationUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deadlineChangeInput)
+  }
+);}
+
+
+
+
+
+export const getReopenExaminationMutationKey = () => ['reopenExamination'] as const;
+
+export const getReopenExaminationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenExamination>>, TError,ReopenExaminationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reopenExamination>>, TError,ReopenExaminationMutationVariables, TContext> => {
+
+const mutationKey = getReopenExaminationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reopenExamination>>, ReopenExaminationMutationVariables> = (props) => {
+          const {schoolId,examinationId,data} = props ?? {};
+
+          return  reopenExamination(schoolId,examinationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReopenExaminationMutationResult = NonNullable<Awaited<ReturnType<typeof reopenExamination>>>
+    export type ReopenExaminationMutationBody = BodyType<DeadlineChangeInput>
+    export type ReopenExaminationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>
+    export type ReopenExaminationMutationVariables = {schoolId: string;examinationId: string;data: BodyType<DeadlineChangeInput>}
+
+    /**
+ * @summary Reopen a closed examination for more mark entry (Super Teacher; reason required)
+ */
+export const useReopenExamination = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reopenExamination>>, TError,ReopenExaminationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reopenExamination>>,
+        TError,
+        ReopenExaminationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReopenExaminationMutationOptions(options), queryClient);
+    }
+
+export const getSetExaminationResultsVisibilityUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/results-visibility`
+}
+
+/**
+ * Independent of mark-entry locking; no submission or approval workflow is involved.
+ * @summary Publish or hide examination results and analytical reports (Super Teacher)
+ */
+export const setExaminationResultsVisibility = async (schoolId: string,
+    examinationId: string,
+    resultsVisibilityInput: ResultsVisibilityInput, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationDetail> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExaminationDetail>(getSetExaminationResultsVisibilityUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(resultsVisibilityInput)
+  }
+);}
+
+
+
+
+
+export const getSetExaminationResultsVisibilityMutationKey = () => ['setExaminationResultsVisibility'] as const;
+
+export const getSetExaminationResultsVisibilityMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setExaminationResultsVisibility>>, TError,SetExaminationResultsVisibilityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof setExaminationResultsVisibility>>, TError,SetExaminationResultsVisibilityMutationVariables, TContext> => {
+
+const mutationKey = getSetExaminationResultsVisibilityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setExaminationResultsVisibility>>, SetExaminationResultsVisibilityMutationVariables> = (props) => {
+          const {schoolId,examinationId,data} = props ?? {};
+
+          return  setExaminationResultsVisibility(schoolId,examinationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetExaminationResultsVisibilityMutationResult = NonNullable<Awaited<ReturnType<typeof setExaminationResultsVisibility>>>
+    export type SetExaminationResultsVisibilityMutationBody = BodyType<ResultsVisibilityInput>
+    export type SetExaminationResultsVisibilityMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type SetExaminationResultsVisibilityMutationVariables = {schoolId: string;examinationId: string;data: BodyType<ResultsVisibilityInput>}
+
+    /**
+ * @summary Publish or hide examination results and analytical reports (Super Teacher)
+ */
+export const useSetExaminationResultsVisibility = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setExaminationResultsVisibility>>, TError,SetExaminationResultsVisibilityMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setExaminationResultsVisibility>>,
+        TError,
+        SetExaminationResultsVisibilityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetExaminationResultsVisibilityMutationOptions(options), queryClient);
+    }
+
+export const getListExaminationAllocationsUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/allocations`
+}
+
+/**
+ * @summary List every participating class with its allocated teacher
+ */
+export const listExaminationAllocations = async (schoolId: string,
+    examinationId: string, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationClass[]> => {
+
+  return customFetch<ExaminationClass[]>(getListExaminationAllocationsUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListExaminationAllocationsQueryKey = (schoolId: string,
+    examinationId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examinations/${examinationId}/allocations`
+    ] as const;
+    }
+
+
+export const getListExaminationAllocationsQueryOptions = <TData = Awaited<ReturnType<typeof listExaminationAllocations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminationAllocations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListExaminationAllocationsQueryKey(schoolId,examinationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listExaminationAllocations>>> = ({ signal }) => listExaminationAllocations(schoolId,examinationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined && examinationId !== null && examinationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listExaminationAllocations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListExaminationAllocationsQueryResult = NonNullable<Awaited<ReturnType<typeof listExaminationAllocations>>>
+export type ListExaminationAllocationsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+export function useListExaminationAllocations<TData = Awaited<ReturnType<typeof listExaminationAllocations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminationAllocations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExaminationAllocations>>,
+          TError,
+          Awaited<ReturnType<typeof listExaminationAllocations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListExaminationAllocations<TData = Awaited<ReturnType<typeof listExaminationAllocations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminationAllocations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listExaminationAllocations>>,
+          TError,
+          Awaited<ReturnType<typeof listExaminationAllocations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListExaminationAllocations<TData = Awaited<ReturnType<typeof listExaminationAllocations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminationAllocations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List every participating class with its allocated teacher
+ */
+
+export function useListExaminationAllocations<TData = Awaited<ReturnType<typeof listExaminationAllocations>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listExaminationAllocations>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListExaminationAllocationsQueryOptions(schoolId,examinationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAllocateExaminationTeacherUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/allocations`
+}
+
+/**
+ * @summary Allocate a teacher to one or more classes (Super Teacher)
+ */
+export const allocateExaminationTeacher = async (schoolId: string,
+    examinationId: string,
+    allocationInput: AllocationInput, options?: Parameters<typeof customFetch>[1]): Promise<AllocationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AllocationResult>(getAllocateExaminationTeacherUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(allocationInput)
+  }
+);}
+
+
+
+
+
+export const getAllocateExaminationTeacherMutationKey = () => ['allocateExaminationTeacher'] as const;
+
+export const getAllocateExaminationTeacherMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof allocateExaminationTeacher>>, TError,AllocateExaminationTeacherMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof allocateExaminationTeacher>>, TError,AllocateExaminationTeacherMutationVariables, TContext> => {
+
+const mutationKey = getAllocateExaminationTeacherMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof allocateExaminationTeacher>>, AllocateExaminationTeacherMutationVariables> = (props) => {
+          const {schoolId,examinationId,data} = props ?? {};
+
+          return  allocateExaminationTeacher(schoolId,examinationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AllocateExaminationTeacherMutationResult = NonNullable<Awaited<ReturnType<typeof allocateExaminationTeacher>>>
+    export type AllocateExaminationTeacherMutationBody = BodyType<AllocationInput>
+    export type AllocateExaminationTeacherMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>
+    export type AllocateExaminationTeacherMutationVariables = {schoolId: string;examinationId: string;data: BodyType<AllocationInput>}
+
+    /**
+ * @summary Allocate a teacher to one or more classes (Super Teacher)
+ */
+export const useAllocateExaminationTeacher = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof allocateExaminationTeacher>>, TError,AllocateExaminationTeacherMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof allocateExaminationTeacher>>,
+        TError,
+        AllocateExaminationTeacherMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAllocateExaminationTeacherMutationOptions(options), queryClient);
+    }
+
+export const getChangeExaminationAllocationUrl = (schoolId: string,
+    examinationId: string,
+    allocationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/allocations/${allocationId}`
+}
+
+/**
+ * @summary Hand a class over to a different teacher (Super Teacher)
+ */
+export const changeExaminationAllocation = async (schoolId: string,
+    examinationId: string,
+    allocationId: string,
+    allocationChangeInput: AllocationChangeInput, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationClass[]> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExaminationClass[]>(getChangeExaminationAllocationUrl(schoolId,examinationId,allocationId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(allocationChangeInput)
+  }
+);}
+
+
+
+
+
+export const getChangeExaminationAllocationMutationKey = () => ['changeExaminationAllocation'] as const;
+
+export const getChangeExaminationAllocationMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeExaminationAllocation>>, TError,ChangeExaminationAllocationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeExaminationAllocation>>, TError,ChangeExaminationAllocationMutationVariables, TContext> => {
+
+const mutationKey = getChangeExaminationAllocationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeExaminationAllocation>>, ChangeExaminationAllocationMutationVariables> = (props) => {
+          const {schoolId,examinationId,allocationId,data} = props ?? {};
+
+          return  changeExaminationAllocation(schoolId,examinationId,allocationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeExaminationAllocationMutationResult = NonNullable<Awaited<ReturnType<typeof changeExaminationAllocation>>>
+    export type ChangeExaminationAllocationMutationBody = BodyType<AllocationChangeInput>
+    export type ChangeExaminationAllocationMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>
+    export type ChangeExaminationAllocationMutationVariables = {schoolId: string;examinationId: string;allocationId: string;data: BodyType<AllocationChangeInput>}
+
+    /**
+ * @summary Hand a class over to a different teacher (Super Teacher)
+ */
+export const useChangeExaminationAllocation = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeExaminationAllocation>>, TError,ChangeExaminationAllocationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeExaminationAllocation>>,
+        TError,
+        ChangeExaminationAllocationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeExaminationAllocationMutationOptions(options), queryClient);
+    }
+
+export const getRemoveExaminationAllocationUrl = (schoolId: string,
+    examinationId: string,
+    allocationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/allocations/${allocationId}`
+}
+
+/**
+ * @summary Remove an allocation (Super Teacher)
+ */
+export const removeExaminationAllocation = async (schoolId: string,
+    examinationId: string,
+    allocationId: string, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationClass[]> => {
+
+  return customFetch<ExaminationClass[]>(getRemoveExaminationAllocationUrl(schoolId,examinationId,allocationId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveExaminationAllocationMutationKey = () => ['removeExaminationAllocation'] as const;
+
+export const getRemoveExaminationAllocationMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeExaminationAllocation>>, TError,RemoveExaminationAllocationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeExaminationAllocation>>, TError,RemoveExaminationAllocationMutationVariables, TContext> => {
+
+const mutationKey = getRemoveExaminationAllocationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeExaminationAllocation>>, RemoveExaminationAllocationMutationVariables> = (props) => {
+          const {schoolId,examinationId,allocationId} = props ?? {};
+
+          return  removeExaminationAllocation(schoolId,examinationId,allocationId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveExaminationAllocationMutationResult = NonNullable<Awaited<ReturnType<typeof removeExaminationAllocation>>>
+
+    export type RemoveExaminationAllocationMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>
+    export type RemoveExaminationAllocationMutationVariables = {schoolId: string;examinationId: string;allocationId: string}
+
+    /**
+ * @summary Remove an allocation (Super Teacher)
+ */
+export const useRemoveExaminationAllocation = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse | Error>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeExaminationAllocation>>, TError,RemoveExaminationAllocationMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeExaminationAllocation>>,
+        TError,
+        RemoveExaminationAllocationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveExaminationAllocationMutationOptions(options), queryClient);
+    }
+
+export const getGetMarkEntryAccessUrl = (schoolId: string,
+    examinationId: string,
+    classId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/classes/${classId}/mark-entry-access`
+}
+
+/**
+ * The backend decision that every mark-writing request must pass. It is evaluated against the server clock: before the opening time and after the closing time it returns 403.
+ * @summary Check whether the signed-in teacher may enter marks for a class right now
+ */
+export const getMarkEntryAccess = async (schoolId: string,
+    examinationId: string,
+    classId: string, options?: Parameters<typeof customFetch>[1]): Promise<MarkEntryAccess> => {
+
+  return customFetch<MarkEntryAccess>(getGetMarkEntryAccessUrl(schoolId,examinationId,classId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarkEntryAccessQueryKey = (schoolId: string,
+    examinationId: string,
+    classId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examinations/${examinationId}/classes/${classId}/mark-entry-access`
+    ] as const;
+    }
+
+
+export const getGetMarkEntryAccessQueryOptions = <TData = Awaited<ReturnType<typeof getMarkEntryAccess>>, TError = ErrorType<UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>>(schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkEntryAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarkEntryAccessQueryKey(schoolId,examinationId,classId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarkEntryAccess>>> = ({ signal }) => getMarkEntryAccess(schoolId,examinationId,classId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined && examinationId !== null && examinationId !== undefined && classId !== null && classId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarkEntryAccess>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMarkEntryAccessQueryResult = NonNullable<Awaited<ReturnType<typeof getMarkEntryAccess>>>
+export type GetMarkEntryAccessQueryError = ErrorType<UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>
+
+
+export function useGetMarkEntryAccess<TData = Awaited<ReturnType<typeof getMarkEntryAccess>>, TError = ErrorType<UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkEntryAccess>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarkEntryAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getMarkEntryAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarkEntryAccess<TData = Awaited<ReturnType<typeof getMarkEntryAccess>>, TError = ErrorType<UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkEntryAccess>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarkEntryAccess>>,
+          TError,
+          Awaited<ReturnType<typeof getMarkEntryAccess>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarkEntryAccess<TData = Awaited<ReturnType<typeof getMarkEntryAccess>>, TError = ErrorType<UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkEntryAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Check whether the signed-in teacher may enter marks for a class right now
+ */
+
+export function useGetMarkEntryAccess<TData = Awaited<ReturnType<typeof getMarkEntryAccess>>, TError = ErrorType<UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkEntryAccess>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMarkEntryAccessQueryOptions(schoolId,examinationId,classId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetExaminationMonitoringUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examination-monitoring`
+}
+
+/**
+ * @summary Examination monitoring dashboard (active, upcoming, closed)
+ */
+export const getExaminationMonitoring = async (schoolId: string, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationMonitoring> => {
+
+  return customFetch<ExaminationMonitoring>(getGetExaminationMonitoringUrl(schoolId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetExaminationMonitoringQueryKey = (schoolId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examination-monitoring`
+    ] as const;
+    }
+
+
+export const getGetExaminationMonitoringQueryOptions = <TData = Awaited<ReturnType<typeof getExaminationMonitoring>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExaminationMonitoring>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetExaminationMonitoringQueryKey(schoolId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getExaminationMonitoring>>> = ({ signal }) => getExaminationMonitoring(schoolId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getExaminationMonitoring>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetExaminationMonitoringQueryResult = NonNullable<Awaited<ReturnType<typeof getExaminationMonitoring>>>
+export type GetExaminationMonitoringQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetExaminationMonitoring<TData = Awaited<ReturnType<typeof getExaminationMonitoring>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExaminationMonitoring>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExaminationMonitoring>>,
+          TError,
+          Awaited<ReturnType<typeof getExaminationMonitoring>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetExaminationMonitoring<TData = Awaited<ReturnType<typeof getExaminationMonitoring>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExaminationMonitoring>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getExaminationMonitoring>>,
+          TError,
+          Awaited<ReturnType<typeof getExaminationMonitoring>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetExaminationMonitoring<TData = Awaited<ReturnType<typeof getExaminationMonitoring>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExaminationMonitoring>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Examination monitoring dashboard (active, upcoming, closed)
+ */
+
+export function useGetExaminationMonitoring<TData = Awaited<ReturnType<typeof getExaminationMonitoring>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getExaminationMonitoring>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetExaminationMonitoringQueryOptions(schoolId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 

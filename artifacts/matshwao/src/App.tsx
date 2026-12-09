@@ -15,12 +15,13 @@ import {
   Activity, ArrowRight, Bell, BookOpenCheck, Check, ChevronDown,
   ChevronRight, CircleHelp, Clock3, DoorOpen, Eye, Filter, GraduationCap,
   LayoutDashboard, LoaderCircle, LockKeyhole, Mail, Menu, Moon, Plus, Search, School as SchoolIcon,
-  ShieldCheck, Sun, Users, X, UserRoundPlus, Building2, RefreshCw,
+  ShieldCheck, Sun, Users, X, UserRoundPlus, Building2, RefreshCw, CalendarClock,
 } from 'lucide-react';
 import { Link, Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import AcademicSetupPage from './pages/AcademicSetupPage';
 import StudentsPage from './pages/StudentsPage';
 import PromotionsPage from './pages/PromotionsPage';
+import ExaminationsPage from './pages/ExaminationsPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 20_000, retry: 1, refetchOnWindowFocus: false } },
@@ -166,6 +167,7 @@ function AppShell({ children }: { children: ReactNode }) {
     { path: '/academic', title: 'Academic setup', icon: GraduationCap, show: current.platformRole === 'platform_admin' || current.memberships.some((membership) => membership.role === 'super_teacher') },
     { path: '/students', title: 'Students', icon: Users, show: true },
     { path: '/promotions', title: 'Progression', icon: GraduationCap, show: current.platformRole === 'platform_admin' || current.memberships.some((membership) => membership.role === 'super_teacher') },
+    { path: '/examinations', title: 'Examinations', icon: CalendarClock, show: true },
     { path: '/users', title: 'People', icon: Users, show: true },
     { path: '/activity', title: 'Activity', icon: Activity, show: true },
     { path: '/notifications', title: 'Notifications', icon: Bell, show: true },
@@ -177,11 +179,11 @@ function AppShell({ children }: { children: ReactNode }) {
       <Brand />
       <div className="workspace-switcher"><span className="school-mark"><Building2 size={17} /></span><span className="switcher-copy"><small>WORKSPACE</small><b>{current.platformRole === 'platform_admin' ? 'Platform administration' : current.memberships[0]?.schoolName ?? 'School workspace'}</b></span><ChevronDown size={14} /></div>
       <div className="nav-caption">WORKSPACE</div>
-      <nav className="side-nav">{links.map((item) => <Link key={item.path} href={item.path} className={`side-link ${location === item.path || (item.path === '/students' && location.startsWith('/students/')) ? 'active' : ''}`} data-testid={`nav-${item.path.slice(1)}`} onClick={() => setMobileMenu(false)}><item.icon size={17} strokeWidth={1.8} /><span>{item.title}</span>{item.path === '/notifications' && <NotificationCount />}</Link>)}</nav>
+      <nav className="side-nav">{links.map((item) => <Link key={item.path} href={item.path} className={`side-link ${location === item.path || (item.path === '/students' && location.startsWith('/students/')) || (item.path === '/examinations' && location.startsWith('/examinations/')) ? 'active' : ''}`} data-testid={`nav-${item.path.slice(1)}`} onClick={() => setMobileMenu(false)}><item.icon size={17} strokeWidth={1.8} /><span>{item.title}</span>{item.path === '/notifications' && <NotificationCount />}</Link>)}</nav>
       <div className="sidebar-bottom"><div className="secure-note"><span className={`health-mark ${health.data?.status === 'ok' ? 'healthy' : ''}`} /><div><b>{health.isError ? 'Connection unavailable' : 'Secure workspace'}</b><small>{health.data?.status === 'ok' ? 'All systems operational' : 'Protected access'}</small></div><ShieldCheck size={16} /></div><div className="profile-row"><div className="avatar">{initial}</div><div className="profile-copy"><b>{current.fullName || current.email}</b><small>{roleLabel(current)}</small></div><LogoutButton /></div></div>
     </aside>
     <div className="mobile-header"><button className="icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation" data-testid="button-mobile-menu">{mobileMenu ? <X size={19} /> : <Menu size={19} />}</button><Brand compact /><div className="mobile-header-actions"><ThemeToggle dark={dark} toggle={toggle} /><Link href="/notifications" className="icon-button" aria-label="Notifications" data-testid="link-mobile-notifications"><Bell size={17} /></Link></div></div>
-    {mobileMenu && <div className="mobile-nav">{links.map((item) => <Link key={item.path} href={item.path} className={`side-link ${location === item.path || (item.path === '/students' && location.startsWith('/students/')) ? 'active' : ''}`} data-testid={`mobile-nav-${item.path.slice(1)}`} onClick={() => setMobileMenu(false)}><item.icon size={17} /><span>{item.title}</span></Link>)}<LogoutButton /></div>}
+    {mobileMenu && <div className="mobile-nav">{links.map((item) => <Link key={item.path} href={item.path} className={`side-link ${location === item.path || (item.path === '/students' && location.startsWith('/students/')) || (item.path === '/examinations' && location.startsWith('/examinations/')) ? 'active' : ''}`} data-testid={`mobile-nav-${item.path.slice(1)}`} onClick={() => setMobileMenu(false)}><item.icon size={17} /><span>{item.title}</span></Link>)}<LogoutButton /></div>}
     <main className="main-panel">
       <header className="topbar"><div className="breadcrumbs"><span>Matshwao</span><ChevronRight size={14} /><span>{links.find((item) => item.path === location)?.title ?? 'Workspace'}</span></div><div className="topbar-actions"><span className="school-context"><i /> {current.memberships[0]?.schoolName ?? 'Platform view'}</span><ThemeToggle dark={dark} toggle={toggle} /><Link href="/notifications" className="header-notifications" aria-label="Notifications" data-testid="link-notifications"><Bell size={18} /><NotificationCount /></Link><div className="top-avatar" title={current.fullName}>{initial}</div></div></header>
       <div className="page-content page-in">{children}</div>
@@ -407,7 +409,7 @@ function NotificationsPage() {
   const unreadCount = notifications.data?.filter((notice) => !notice.readAt).length ?? 0;
   return <div><PageHeading eyebrow="YOUR UPDATES" title="Notifications" subtitle="Important updates for your account and school workspace." action={<button className={`filter-button ${unreadOnly ? 'filter-on' : ''}`} onClick={() => setUnreadOnly((value) => !value)} data-testid="button-filter-unread"><Filter size={15} /> {unreadOnly ? 'Unread only' : 'All notices'} <span>{unreadCount}</span></button>} />
     <section className="surface notification-panel"><div className="section-head"><div><span className="eyebrow">INBOX</span><h2>{unreadCount ? `${unreadCount} unread` : 'You are up to date'}</h2></div><span className="quiet-count">Personal to you</span></div>
-    {notifications.isLoading ? <div className="notification-skeleton">{[0, 1, 2].map((i) => <div className="skeleton" key={i} />)}</div> : notifications.isError ? <ErrorNotice retry={() => notifications.refetch()} /> : !notifications.data?.length ? <EmptyState icon={<Bell size={22} />} title={unreadOnly ? 'No unread notifications' : 'No notifications yet'} body={unreadOnly ? 'You have read all the updates in your inbox.' : 'Updates sent to your account will appear here.'} /> : <div className="notice-list">{notifications.data.map((notice) => <article className={`notice-row ${!notice.readAt ? 'notice-unread' : ''}`} key={notice.id} data-testid={`notification-${notice.id}`}><div className="notice-dot">{!notice.readAt && <i />}</div><div className="notice-copy"><h3>{notice.title}</h3><p>{notice.body}</p><time>{new Date(notice.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time></div>{!notice.readAt && <button className="mark-read" disabled={markRead.isPending} onClick={() => markRead.mutate({ notificationId: notice.id })} data-testid={`button-mark-read-${notice.id}`}><Check size={15} /><span>Mark read</span></button>}</article>)}</div>}
+    {notifications.isLoading ? <div className="notification-skeleton">{[0, 1, 2].map((i) => <div className="skeleton" key={i} />)}</div> : notifications.isError ? <ErrorNotice retry={() => notifications.refetch()} /> : !notifications.data?.length ? <EmptyState icon={<Bell size={22} />} title={unreadOnly ? 'No unread notifications' : 'No notifications yet'} body={unreadOnly ? 'You have read all the updates in your inbox.' : 'Updates sent to your account will appear here.'} /> : <div className="notice-list">{notifications.data.map((notice) => <article className={`notice-row ${!notice.readAt ? 'notice-unread' : ''}`} key={notice.id} data-testid={`notification-${notice.id}`}><div className="notice-dot">{!notice.readAt && <i />}</div><div className="notice-copy"><h3>{notice.title}</h3><p>{notice.body}</p>{notice.examinationId && <Link href={`/examinations/${notice.examinationId}`} className="quiet-link" data-testid={`link-notification-exam-${notice.id}`}>View examination <ArrowRight size={13} /></Link>}<time>{new Date(notice.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</time></div>{!notice.readAt && <button className="mark-read" disabled={markRead.isPending} onClick={() => markRead.mutate({ notificationId: notice.id })} data-testid={`button-mark-read-${notice.id}`}><Check size={15} /><span>Mark read</span></button>}</article>)}</div>}
     </section></div>;
 }
 function TableSkeleton({ rows }: { rows: number }) {
@@ -425,6 +427,8 @@ function Router() {
     <Route path="/students"><Protected><StudentsRoute /></Protected></Route>
     <Route path="/students/:studentId"><Protected><StudentsRoute /></Protected></Route>
     <Route path="/promotions"><Protected><PromotionsRoute /></Protected></Route>
+    <Route path="/examinations"><Protected><ExaminationsRoute /></Protected></Route>
+    <Route path="/examinations/:examinationId">{(params) => <Protected><ExaminationsRoute examinationId={params.examinationId} /></Protected>}</Route>
     <Route path="/users"><Protected><UsersPage /></Protected></Route>
     <Route path="/activity"><Protected><ActivityPage /></Protected></Route>
     <Route path="/notifications"><Protected><NotificationsPage /></Protected></Route>
@@ -432,6 +436,7 @@ function Router() {
   </Switch>;
 }
 function StudentsRoute() { return <StudentsPage current={useCurrentUser()} />; }
+function ExaminationsRoute({ examinationId }: { examinationId?: string }) { return <ExaminationsPage current={useCurrentUser()} examinationId={examinationId} />; }
 function PromotionsRoute() { return <PromotionsPage current={useCurrentUser()} />; }
 function ClerkProviderWithRoutes() {
   const [, setLocation] = useLocation();

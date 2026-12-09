@@ -8,12 +8,17 @@ import {
   numeric,
   pgTable,
   smallint,
+  text,
   timestamp,
   uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
-import { academicYearStatusEnum, gradeCodeEnum } from "./enums";
+import {
+  academicYearStatusEnum,
+  examinationStatusEnum,
+  gradeCodeEnum,
+} from "./enums";
 import { schoolsTable } from "./schools";
 import { usersTable } from "./users";
 
@@ -246,6 +251,11 @@ export const gradeBoundariesTable = pgTable(
   ],
 );
 
+export type ExaminationSettings = {
+  /** Hours before the closing time at which allocated teachers are reminded. */
+  deadlineReminderHours?: number;
+};
+
 export const examinationsTable = pgTable(
   "examinations",
   {
@@ -257,14 +267,55 @@ export const examinationsTable = pgTable(
       .notNull()
       .references(() => academicYearsTable.id, { onDelete: "restrict" }),
     name: varchar("name", { length: 160 }).notNull(),
+    description: text("description"),
+    /**
+     * Administrative state only. Whether teachers can enter marks right now is
+     * derived from this plus the mark-entry window and the current time.
+     */
+    status: examinationStatusEnum("status").notNull().default("draft"),
+    /** Start of the period in which teachers may enter and edit marks. */
+    markEntryOpensAt: timestamp("mark_entry_opens_at", { withTimezone: true }),
+    /** End of the teacher mark-entry period (not the date students write). */
+    markEntryClosesAt: timestamp("mark_entry_closes_at", {
+      withTimezone: true,
+    }),
+    settings: jsonb("settings")
+      .$type<ExaminationSettings>()
+      .notNull()
+      .default({}),
+    /** Result and report visibility; independent of mark-entry locking. */
+    resultsPublishedAt: timestamp("results_published_at", {
+      withTimezone: true,
+    }),
+    resultsPublishedByUserId: uuid("results_published_by_user_id").references(
+      () => usersTable.id,
+      { onDelete: "set null" },
+    ),
+    createdByUserId: uuid("created_by_user_id").references(() => usersTable.id, {
+      onDelete: "set null",
+    }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
   },
   (table) => [
     index("examinations_school_year_idx").on(
       table.schoolId,
       table.academicYearId,
+    ),
+    index("examinations_school_status_idx").on(table.schoolId, table.status),
+    uniqueIndex("examinations_school_year_name_unique").on(
+      table.schoolId,
+      table.academicYearId,
+      sql`lower(${table.name})`,
+    ),
+    check(
+      "examinations_mark_entry_window_check",
+      sql`${table.markEntryOpensAt} IS NULL OR ${table.markEntryClosesAt} IS NULL OR ${table.markEntryOpensAt} < ${table.markEntryClosesAt}`,
     ),
   ],
 );

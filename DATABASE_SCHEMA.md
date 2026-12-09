@@ -130,8 +130,37 @@ Matshwao uses PostgreSQL and Drizzle ORM. UUIDs are primary keys. Timestamps are
 ### `student_exam_results` and `examination_teacher_allocations`
 
 - Student examination results retain links to the student, annual enrolment, examination, subject, academic year, marks, and grade for historical display.
-- `examination_teacher_allocations` contains the school, year, examination, class, teacher, assigning user, and timestamp needed for future allocation workflows.
-- Teacher allocation and marks-entry workflows are not part of Phase 3.
+- `examination_teacher_allocations` is described under Phase 4. Marks-entry workflows are not part of Phase 3 or Phase 4.
+
+## Examination management (Phase 4)
+
+### `examinations` (extended)
+
+- Added: `description`, `status` (`draft`, `active`, `archived`; default `draft`), `mark_entry_opens_at`, `mark_entry_closes_at` (timestamptz, nullable only for pre-Phase-4 rows), JSONB `settings` (`deadlineReminderHours`), `results_published_at`, `results_published_by_user_id`, `created_by_user_id`, `updated_at`.
+- Check constraint: opening time is before closing time. Unique `(school_id, academic_year_id, lower(name))`.
+- The mark-entry phase (`upcoming`, `open`, `closed`) is never stored; it is derived from `status`, the window and the current time.
+- `results_published_at` controls result and report visibility and is independent of the window.
+
+### `examination_classes` and `examination_subjects`
+
+- Participating classes and subjects, unique per examination. Participating standards are derived from the classes. Both cascade when the examination is removed.
+
+### `examination_teacher_allocations` (changed)
+
+- Unique index changed from `(examination_id, class_id, teacher_user_id)` to `(examination_id, class_id)`: one teacher per class per examination. Added `updated_at` and a `(teacher_user_id, examination_id)` index.
+- Allocations are per class; there is no subject column.
+
+### `examination_deadline_changes`
+
+- Append-only: `kind` (`extension` or `reopening`), `previous_closes_at`, `new_closes_at`, `reason`, `changed_by_user_id`, `created_at`.
+
+### `examination_notification_events`
+
+- Idempotency ledger for time-driven notifications, unique `(examination_id, event_key)`. The key embeds the opening or closing timestamp, e.g. `closed:2026-06-12T14:30:00.000Z`.
+
+### `notifications` (extended)
+
+- Added nullable `kind` and `examination_id` (references `examinations`, cascade) so a notification can link to its examination.
 
 ## Authentication sessions
 

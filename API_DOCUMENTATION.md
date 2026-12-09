@@ -34,10 +34,24 @@ Base path: `/api`. The browser uses Clerk's same-origin session cookie. All auth
 | `POST` | `/academic/schools/{schoolId}/subjects` | Platform administrator or that school's Super Teacher | Create a subject with standard assignments and maximum marks |
 | `PATCH` | `/academic/schools/{schoolId}/subjects/{subjectId}` | Platform administrator or that school's Super Teacher | Edit, activate, or deactivate a subject and its standard settings |
 | `PUT` | `/academic/schools/{schoolId}/grade-boundaries` | Platform administrator or that school's Super Teacher | Save the school's complete A–U grading scale |
+| `GET` | `/schools/{schoolId}/examinations` | Active school member or platform administrator | List examinations. Super Teachers/HODs see all; a teacher sees only examinations they are allocated to, limited to their own classes |
+| `POST` | `/schools/{schoolId}/examinations` | Platform administrator or that school's Super Teacher | Create a draft examination with academic year, description, mark-entry window, participating classes and subjects, and settings |
+| `GET` | `/schools/{schoolId}/examinations/{examinationId}` | Active school member (teachers: only if allocated) | Examination with classes, allocations, progress, participating subjects, and deadline history (history is hidden from teachers) |
+| `PATCH` | `/schools/{schoolId}/examinations/{examinationId}` | Platform administrator or that school's Super Teacher | Edit name, description, settings; the window only before mark entry opens; participation only while draft |
+| `PUT` | `/schools/{schoolId}/examinations/{examinationId}/status` | Platform administrator or that school's Super Teacher | Activate, return to draft (before opening), or archive |
+| `POST` | `/schools/{schoolId}/examinations/{examinationId}/deadline-extensions` | Platform administrator or that school's Super Teacher | Extend the deadline of an upcoming/open examination. Reason required |
+| `POST` | `/schools/{schoolId}/examinations/{examinationId}/reopenings` | Platform administrator or that school's Super Teacher | Reopen a closed examination with a new future deadline. Reason required |
+| `PUT` | `/schools/{schoolId}/examinations/{examinationId}/results-visibility` | Platform administrator or that school's Super Teacher | Publish or hide results and analytical reports. Independent of mark-entry locking |
+| `GET` | `/schools/{schoolId}/examinations/{examinationId}/allocations` | Active school member (teachers: only their own) | Every participating class with its allocated teacher and progress |
+| `POST` | `/schools/{schoolId}/examinations/{examinationId}/allocations` | Platform administrator or that school's Super Teacher | Allocate one teacher to one or more classes (atomic) |
+| `PATCH` | `/schools/{schoolId}/examinations/{examinationId}/allocations/{allocationId}` | Platform administrator or that school's Super Teacher | Hand a class to a different teacher |
+| `DELETE` | `/schools/{schoolId}/examinations/{examinationId}/allocations/{allocationId}` | Platform administrator or that school's Super Teacher | Remove an allocation |
+| `GET` | `/schools/{schoolId}/examinations/{examinationId}/classes/{classId}/mark-entry-access` | Active school member | The server-side decision every mark-writing request must pass: `200` only for the allocated teacher during the open window; otherwise `403` with a `code` |
+| `GET` | `/schools/{schoolId}/examination-monitoring` | Active school member (teachers: own examinations) | Examinations grouped into `active`, `upcoming`, `closed`, `drafts` with windows, teachers, classes, and mark-entry progress |
 
 Inputs and successful responses are defined in `lib/api-spec/openapi.yaml`, validated through generated Zod schemas, and used by generated React Query hooks. Unauthorized requests return `401`; role/scope failures return `403`; missing records return `404`.
 
-Student IDs and enrolments are retained; ordinary student management has no delete endpoint. The promotion workflow does not infer outcomes from marks. Teacher allocation and marks-entry workflows remain out of scope.
+Student IDs and enrolments are retained; ordinary student management has no delete endpoint. The promotion workflow does not infer outcomes from marks. Marks-entry endpoints remain out of scope; they must call the mark-entry gate described below.
 
 ## Bootstrap configuration
 
@@ -49,3 +63,32 @@ New schools are initialized with Infant (Standards 1–3), Middle (4–5), and U
 
 Academic configuration changes are school-scoped and audited. Only a platform administrator or that school's Super Teacher can change it. A department HOD must be an active HOD member of that same school. When an examination is created by the examination service, it stores a configuration snapshot; subsequent subject or grading edits do not change that examination's snapshot.
 
+## Examination management (Phase 4)
+
+**Mark-entry dates are not exam dates.** `markEntryOpensAt` and `markEntryClosesAt` bound the period in which teachers may enter and edit marks. They say nothing about when students write.
+
+**Time zone.** The school time zone is `Africa/Gaborone` (UTC+2, no daylight saving). Request values without an offset (for example `2026-06-12T16:30`, as the web form sends) are read as school wall-clock time. Values with `Z` or an offset (`+02:00`) are exact instants. Responses always return UTC instants plus a `timezone` field.
+
+**Phases.** `status` is administrative (`draft`, `active`, `archived`). `phase` is derived on every request from status, the window and the server clock:
+
+| Phase | Meaning | Teacher mark entry |
+| --- | --- | --- |
+| `draft` | Being prepared, or active without a complete window | Refused |
+| `upcoming` | Active, before the opening time | Refused (`not_yet_open`) |
+| `open` | Opening time reached (inclusive), closing time not reached | Allowed for allocated classes |
+| `closed` | Closing time reached (exclusive) | Refused (`closed`) |
+| `archived` | Read-only | Refused |
+
+Locking after the closing time is therefore automatic and does not depend on any background job.
+
+**Mark-entry gate.** `authorizeMarkEntry` (`lib/examinationAllocations.ts`) is the single decision for teacher mark entry. It is exposed as `GET …/classes/{classId}/mark-entry-access`. Denial codes: `not_allocated`, `class_not_in_examination`, `examination_not_active`, `not_yet_open`, `closed`. Any future marks-writing endpoint must call it before touching a mark. Only the allocated teacher may enter marks; Super Teachers and platform administrators do not bypass the window and instead extend or reopen it.
+
+**Extension and reopening.** Both require a reason (5–1000 characters) and a new closing time that is in the future and later than the current one. Extension applies to upcoming/open examinations; reopening applies to closed ones. Each change stores the previous deadline, new deadline, user, time and reason in `examination_deadline_changes`, writes an audit entry, and notifies the allocated teachers and the school's Super Teachers (except the person who made the change). Teachers receive `403`.
+
+**Allocation rules.** Allocations are per examination and per class (never per subject), so the teacher covers every student and configured subject in the class. They are separate from annual teaching assignments. Rules: only an active `teacher` member of the same school with an active account can be allocated; the class must be active and participate in the examination; a class has exactly one teacher per examination (a different teacher is a `409` conflict, handing over uses `PATCH`); a teacher can hold many classes; bulk allocation is atomic; archived examinations cannot be re-allocated. Every create, change and removal is audited.
+
+**Examination lifecycle and editing.** Created as `draft`. Activation requires a future closing time and at least one participating class and subject. Participating classes and subjects, and the configuration snapshot, can change only while the examination is a draft; once activated the snapshot is immutable. The window can be edited only before mark entry opens.
+
+**Notifications.** `GET /notifications` now returns `kind` and `examinationId`. Kinds: `examination.allocated`, `examination.allocation_changed`, `examination.allocation_removed`, `examination.opened`, `examination.deadline_approaching`, `examination.deadline_extended`, `examination.closed`, `examination.reopened`. Opening, approaching-deadline (default 48 hours before closing, configurable per examination via `settings.deadlineReminderHours`) and closure are generated by a lifecycle processor that runs every minute in the server process and lazily whenever examinations are read. It is idempotent through `examination_notification_events`; the event key includes the relevant timestamp, so an extension or reopening schedules new reminders for the new deadline.
+
+**Result visibility.** `resultsPublishedAt` is separate from mark-entry locking and has no submission or approval step. Super Teachers and platform administrators always see results. Other users see an examination's results only while published; this is already enforced in `GET /schools/{schoolId}/students/{studentId}`, and future result and analytics endpoints must apply the same rule.

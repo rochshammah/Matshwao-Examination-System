@@ -5,6 +5,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNotNull,
   or,
 } from "drizzle-orm";
 import {
@@ -199,6 +200,14 @@ export async function getStudentHistory(
   schoolId: string,
   studentId: string,
   executor: StudentReader = db,
+  options: {
+    /**
+     * Managers (Super Teachers, platform administrators) may see results of
+     * examinations that have not been published. Everyone else only sees
+     * published results, so the default is to hide unpublished ones.
+     */
+    includeUnpublishedResults?: boolean;
+  } = {},
 ) {
   const [student] = await executor
     .select()
@@ -320,6 +329,9 @@ export async function getStudentHistory(
         and(
           eq(studentExamResultsTable.schoolId, schoolId),
           eq(studentExamResultsTable.studentId, studentId),
+          options.includeUnpublishedResults
+            ? undefined
+            : isNotNull(examinationsTable.resultsPublishedAt),
         ),
       )
       .orderBy(desc(academicYearsTable.startsOn), desc(examinationsTable.createdAt)),

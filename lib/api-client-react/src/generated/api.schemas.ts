@@ -788,9 +788,280 @@ export interface Notification {
   id: string;
   title: string;
   body: string;
+  /**
+     * Category such as examination.allocated or examination.deadline_extended.
+     * @nullable
+     */
+  kind: string | null;
+  /**
+     * The related examination, when the notification is about one.
+     * @nullable
+     */
+  examinationId: string | null;
   /** @nullable */
   readAt: string | null;
   createdAt: string;
+}
+
+/**
+ * Derived from status, the mark-entry window and the current time.
+ */
+export type ExaminationPhase = typeof ExaminationPhase[keyof typeof ExaminationPhase];
+
+
+export const ExaminationPhase = {
+  draft: 'draft',
+  upcoming: 'upcoming',
+  open: 'open',
+  closed: 'closed',
+  archived: 'archived',
+} as const;
+
+export type ExaminationStatus = typeof ExaminationStatus[keyof typeof ExaminationStatus];
+
+
+export const ExaminationStatus = {
+  draft: 'draft',
+  active: 'active',
+  archived: 'archived',
+} as const;
+
+export interface ExaminationSettings {
+  /**
+     * Hours before closing at which allocated teachers are reminded.
+     * @minimum 1
+     * @maximum 720
+     */
+  deadlineReminderHours?: number;
+}
+
+export interface ExaminationProgress {
+  entered: number;
+  expected: number;
+  /** @nullable */
+  percent: number | null;
+}
+
+export interface ExaminationStandard {
+  id: string;
+  number: number;
+}
+
+export interface ExaminationClass {
+  classId: string;
+  standardId: string;
+  standardNumber: number;
+  code: string;
+  label: string;
+  /** @nullable */
+  allocationId: string | null;
+  /** @nullable */
+  teacherUserId: string | null;
+  /** @nullable */
+  teacherName: string | null;
+  progress: ExaminationProgress;
+}
+
+export interface ExaminationTeacher {
+  userId: string;
+  fullName: string;
+  email: string;
+  classLabels: string[];
+}
+
+export interface Examination {
+  id: string;
+  schoolId: string;
+  academicYearId: string;
+  academicYearName: string;
+  name: string;
+  /** @nullable */
+  description: string | null;
+  status: ExaminationStatus;
+  phase: ExaminationPhase;
+  /** @nullable */
+  markEntryOpensAt: string | null;
+  /** @nullable */
+  markEntryClosesAt: string | null;
+  timezone: string;
+  settings: ExaminationSettings;
+  resultsPublished: boolean;
+  /** @nullable */
+  resultsPublishedAt: string | null;
+  standards: ExaminationStandard[];
+  classes: ExaminationClass[];
+  allocatedTeachers: ExaminationTeacher[];
+  subjectCount: number;
+  progress: ExaminationProgress;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ExaminationSubjectStandard {
+  standardNumber: number;
+  maximumMarks: number;
+}
+
+export interface ExaminationSubject {
+  subjectId: string;
+  subjectName: string;
+  isCapa: boolean;
+  includeInOverall: boolean;
+  standards: ExaminationSubjectStandard[];
+}
+
+export type ExaminationDeadlineChangeKind = typeof ExaminationDeadlineChangeKind[keyof typeof ExaminationDeadlineChangeKind];
+
+
+export const ExaminationDeadlineChangeKind = {
+  extension: 'extension',
+  reopening: 'reopening',
+} as const;
+
+export interface ExaminationDeadlineChange {
+  id: string;
+  kind: ExaminationDeadlineChangeKind;
+  previousClosesAt: string;
+  newClosesAt: string;
+  reason: string;
+  changedByUserId: string;
+  changedByName: string;
+  createdAt: string;
+}
+
+export interface ExaminationDetail {
+  examination: Examination;
+  subjects: ExaminationSubject[];
+  deadlineChanges: ExaminationDeadlineChange[];
+}
+
+export interface ExaminationSubjectOverride {
+  subjectId: string;
+  standardId: string;
+  maximumMarks?: number;
+  isCapa?: boolean;
+  includeInOverall?: boolean;
+}
+
+/**
+ * Mark-entry times are the period in which teachers may enter and edit marks, not the dates students write the examination. Values without an offset (for example 2026-06-01T08:00) are read as Africa/Gaborone time.
+ */
+export interface ExaminationInput {
+  academicYearId: string;
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  name: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  description?: string | null;
+  /** @maxLength 40 */
+  markEntryOpensAt: string;
+  /** @maxLength 40 */
+  markEntryClosesAt: string;
+  /** @minItems 1 */
+  classIds: string[];
+  /** Defaults to every configured subject of the participating standards. */
+  subjectIds?: string[];
+  subjectOverrides?: ExaminationSubjectOverride[];
+  settings?: ExaminationSettings;
+}
+
+export interface ExaminationUpdate {
+  /**
+     * @minLength 2
+     * @maxLength 160
+     */
+  name?: string;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  description?: string | null;
+  /** @maxLength 40 */
+  markEntryOpensAt?: string;
+  /** @maxLength 40 */
+  markEntryClosesAt?: string;
+  /** @minItems 1 */
+  classIds?: string[];
+  subjectIds?: string[];
+  subjectOverrides?: ExaminationSubjectOverride[];
+  settings?: ExaminationSettings;
+}
+
+export interface ExaminationStatusInput {
+  status: ExaminationStatus;
+}
+
+export interface DeadlineChangeInput {
+  /**
+     * New closing time. Values without an offset are read as Africa/Gaborone time.
+     * @maxLength 40
+     */
+  closesAt: string;
+  /**
+     * @minLength 5
+     * @maxLength 1000
+     */
+  reason: string;
+}
+
+export interface ResultsVisibilityInput {
+  published: boolean;
+}
+
+export interface AllocationInput {
+  teacherUserId: string;
+  /** @minItems 1 */
+  classIds: string[];
+}
+
+export interface AllocationChangeInput {
+  teacherUserId: string;
+}
+
+export interface AllocationResult {
+  createdCount: number;
+  unchangedCount: number;
+  classes: ExaminationClass[];
+}
+
+export interface MarkEntryAccess {
+  allowed: boolean;
+  phase: ExaminationPhase;
+  /** @nullable */
+  markEntryOpensAt: string | null;
+  /** @nullable */
+  markEntryClosesAt: string | null;
+}
+
+export type MarkEntryDeniedCode = typeof MarkEntryDeniedCode[keyof typeof MarkEntryDeniedCode];
+
+
+export const MarkEntryDeniedCode = {
+  not_allocated: 'not_allocated',
+  class_not_in_examination: 'class_not_in_examination',
+  examination_not_active: 'examination_not_active',
+  not_yet_open: 'not_yet_open',
+  closed: 'closed',
+} as const;
+
+export interface MarkEntryDenied {
+  error: string;
+  code: MarkEntryDeniedCode;
+  phase: ExaminationPhase;
+}
+
+export interface ExaminationMonitoring {
+  generatedAt: string;
+  timezone: string;
+  active: Examination[];
+  upcoming: Examination[];
+  closed: Examination[];
+  drafts: Examination[];
 }
 
 /**

@@ -79,3 +79,14 @@ export const invitationStatusEnum = pgEnum("invitation_status", [
   "accepted",
   "revoked",
 ]);
+
+export const examinationStatusEnum = pgEnum("examination_status", [
+  "draft",
+  "active",
+  "archived",
+]);
+
+export const deadlineChangeKindEnum = pgEnum("deadline_change_kind", [
+  "extension",
+  "reopening",
+]);

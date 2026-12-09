@@ -182,7 +182,9 @@ export async function createStudentWithEnrollment(input: {
     return student.id;
   });
 
-  const history = await getStudentHistory(input.schoolId, studentId);
+  const history = await getStudentHistory(input.schoolId, studentId, undefined, {
+    includeUnpublishedResults: true,
+  });
   if (!history) throw new Error("Created student profile could not be loaded.");
   return history;
 }
@@ -344,7 +346,9 @@ export async function transferStudentClass(input: {
     });
   });
 
-  const history = await getStudentHistory(input.schoolId, input.studentId);
+  const history = await getStudentHistory(input.schoolId, input.studentId, undefined, {
+    includeUnpublishedResults: true,
+  });
   if (!history) throw new StudentLifecycleError("Student not found.", 404);
   return history;
 }

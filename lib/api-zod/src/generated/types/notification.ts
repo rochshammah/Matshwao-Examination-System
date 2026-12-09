@@ -10,6 +10,16 @@ export interface Notification {
   id: string;
   title: string;
   body: string;
+  /**
+     * Category such as examination.allocated or examination.deadline_extended.
+     * @nullable
+     */
+  kind: string | null;
+  /**
+     * The related examination, when the notification is about one.
+     * @nullable
+     */
+  examinationId: string | null;
   /** @nullable */
   readAt: Date | null;
   createdAt: Date;

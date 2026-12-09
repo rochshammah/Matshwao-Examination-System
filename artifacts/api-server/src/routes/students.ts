@@ -250,7 +250,9 @@ router.get(
     }
     const { schoolId, studentId } = parsedParams.data;
     if (!(await authorizeSchool(req, res, schoolId, false))) return;
-    const history = await getStudentHistory(schoolId, studentId);
+    const history = await getStudentHistory(schoolId, studentId, undefined, {
+      includeUnpublishedResults: await canManageSchool(req.appUser!, schoolId),
+    });
     if (!history) {
       res.status(404).json({ error: "Student not found." });
       return;
