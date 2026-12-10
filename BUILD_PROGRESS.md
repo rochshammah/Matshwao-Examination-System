@@ -61,6 +61,32 @@
 - The new screens are type-checked and built, but have not been exercised in a signed-in browser because Clerk is not configured in this workspace. The lifecycle timer runs inside the API process; if the API is hosted on a platform that sleeps, notices are still produced the next time examinations are read.
 - Test fixtures are created and removed by `examinationTestKit.ts`; the tests need `DATABASE_URL` and `NODE_ENV=development`.
 
+## Completed in Phase 5
+
+- Teacher dashboard (`/examinations` for teachers): allocated examinations and classes only, mark-entry window in school time, per-class and per-subject progress, outstanding marks, and recent examination notifications with links.
+- Marks-entry sheet (`/examinations/:id/classes/:classId/marks`): spreadsheet-style table with student number, name, gender, marks, maximum and entry status; subject tabs with progress; search; sortable columns; Enter/Arrow/Shift+Enter/Tab/Esc keyboard navigation; clear focus ring; responsive layout; unsaved/saving/saved/failed/connection-lost/conflict indicators; explicit **Save marks** button (also Ctrl+S) and a leave-page warning for unsaved marks. Rows are memoised so typing re-renders one row.
+- Backend validation of every mark; blank (`NULL`) and zero are kept distinct in the database, the API, progress counts and student history.
+- Concurrency: per-mark `version` with a SQL compare-and-set. Conflicts return the latest value and who changed it; the UI offers "Use latest" and "Keep mine". Same-value saves are no-ops.
+- Central calculation engine (`calculationEngine.ts`): percentages from configured maxima, overall, non-CAPA overall (CAPA excluded from both obtained and possible), and grades, using integer hundredths to avoid floating-point error.
+- Audit: per-mark `examination_mark_audits` written in the same transaction; a manager "Mark audit" viewer per class; allocation, deadline, reopening, transfer, academic-configuration and user-management audit coverage verified by tests; `audit_logs` and the mark audit table are append-only via database triggers.
+
+## Phase 5 verification
+
+- Full workspace typecheck passed; web and API production builds succeeded.
+- 44 API unit tests, 62 integration tests (including all Phase 2 to 4 suites with the audit triggers active) and 23 web tests passed.
+- New tests cover: mark entry, editing, zero marks, blank marks, clearing, maximum and per-examination-maximum validation, rejected marks leaving no row or audit, deadline locking at exact instants and unlocking by reopening, teacher class restrictions (wrong teacher, wrong class, smuggled students, handed-over classes), concurrent editing (stale versions, same-value saves, two truly simultaneous saves), audit records and their immutability (SQL `UPDATE`/`DELETE`/`TRUNCATE` refused), audit coverage across modules, and the full permission matrix over the real Express app.
+- Trial mutations (removing the version check, storing blank as zero, skipping the window gate, showing a rejected or failed save as saved, parsing blank as zero) each made tests fail.
+
+## Phase 5 limits and decisions to confirm
+
+- **Autosave was replaced by an explicit Save button at your request.** The save engine still supports autosave (an option, covered by tests) if you want it back.
+- The new screens are type-checked, built and their save logic unit tested, but have not been exercised in a signed-in browser (Clerk is not configured in this workspace). Please try a class end to end before relying on it.
+- Students whose enrolment is not `active` (withdrawn, completed) are not shown on the sheet. A student transferred to another class appears in the new class with their existing marks.
+- Subject grades are written at save time from the examination's grading snapshot. Overall figures and rank are not stored; they come from the calculation engine in Prompt 6. Rounding policy for overall percentages is deliberately left to Prompt 6.
+- Audit triggers are installed when the API starts (they cannot be expressed in the Drizzle schema). If the database user cannot create triggers the API logs an error and continues; check the log for "Audit record protection is active".
+- The mark audit viewer shows the latest 500 changes per class.
+- `pnpm install` is needed once (vitest was added to the web app).
+
 ## Verification completed
 
 - Full workspace TypeScript check passed.
@@ -89,9 +115,9 @@
 
 - This workspace's existing database layer is Drizzle, not Prisma. Phase 1 preserves it rather than introducing a second ORM or replacing the scaffold.
 - Clerk manages passwords, resets, verification, and browser sessions; Matshwao stores application roles and school memberships.
-- Student profiles, enrolments, history, examination sessions, mark-entry windows, teacher allocations and monitoring are implemented. Marks entry itself, analytics, and reporting remain future phases.
+- Student profiles, enrolments, history, examination sessions, mark-entry windows, teacher allocations and monitoring are implemented. Online marks entry and the audit trail are implemented. Analytics and reporting remain future phases.
 
 ## Next recommended phase
 
-After first-admin setup and signed-in verification, implement marks entry (gated by `authorizeMarkEntry`), then analytics and reports (gated by result publication).
+After first-admin setup and signed-in verification, implement analytics and reports on the calculation engine (gated by result publication).
 

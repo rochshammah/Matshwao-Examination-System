@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
+import { purgeAuditRecords } from "./auditTestSupport";
 import {
   academicYearsTable,
   classesTable,
@@ -28,6 +29,7 @@ const schoolIds: string[] = [];
 const userIds: string[] = [];
 
 afterAll(async () => {
+  await purgeAuditRecords({ schoolIds, userIds });
   for (const schoolId of schoolIds) {
     await db
       .delete(examinationConfigurationSnapshotsTable)

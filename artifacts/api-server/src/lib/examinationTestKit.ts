@@ -17,6 +17,7 @@ import {
 } from "@workspace/db";
 import { initializeSchoolAcademicDefaults } from "./academicDefaults";
 import { GRADE_CODES } from "./academicValidation";
+import { purgeAuditRecords } from "./auditTestSupport";
 
 if (process.env.NODE_ENV !== "development") {
   throw new Error("Examination integration tests require NODE_ENV=development.");
@@ -179,6 +180,7 @@ export async function createFixture() {
 
 /** Removes everything created through the kit, children before parents. */
 export async function cleanupKit() {
+  await purgeAuditRecords({ schoolIds, userIds });
   if (schoolIds.length) {
     const sql = [
       "delete from student_exam_results where school_id = any($1)",
@@ -201,14 +203,12 @@ export async function cleanupKit() {
       "delete from school_classes where standard_id in (select id from school_standards where school_id = any($1))",
       "delete from school_standards where school_id = any($1)",
       "delete from school_departments where school_id = any($1)",
-      "delete from audit_logs where school_id = any($1)",
       "delete from schools where id = any($1)",
     ];
     for (const statement of sql) await pool.query(statement, [schoolIds]);
   }
   if (userIds.length) {
     await pool.query("delete from notifications where user_id = any($1)", [userIds]);
-    await pool.query("delete from audit_logs where actor_user_id = any($1)", [userIds]);
     await pool.query("delete from users where id = any($1)", [userIds]);
   }
 }

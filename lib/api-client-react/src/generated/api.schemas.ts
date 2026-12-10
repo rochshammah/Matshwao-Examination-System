@@ -1064,6 +1064,217 @@ export interface ExaminationMonitoring {
   drafts: Examination[];
 }
 
+export interface MarksSheetExamination {
+  id: string;
+  name: string;
+  academicYearName: string;
+  status: ExaminationStatus;
+  phase: ExaminationPhase;
+  /** @nullable */
+  markEntryOpensAt: string | null;
+  /** @nullable */
+  markEntryClosesAt: string | null;
+  timezone: string;
+}
+
+export interface MarksSheetClass {
+  classId: string;
+  label: string;
+  standardNumber: number;
+}
+
+export interface MarksSheetAccess {
+  canEdit: boolean;
+  /**
+     * Why editing is unavailable, e.g. closed, not_yet_open, read_only.
+     * @nullable
+     */
+  code: string | null;
+  /** @nullable */
+  message: string | null;
+}
+
+export interface MarksSheetSubject {
+  subjectId: string;
+  subjectName: string;
+  maximumMarks: number;
+  isCapa: boolean;
+  includeInOverall: boolean;
+  entered: number;
+  expected: number;
+}
+
+export interface MarksSheetStudent {
+  enrollmentId: string;
+  studentId: string;
+  studentNumber: string;
+  fullName: string;
+  gender: string;
+}
+
+export interface MarksSheetEntry {
+  enrollmentId: string;
+  subjectId: string;
+  /**
+     * null is blank (not entered). 0 is an entered zero.
+     * @nullable
+     */
+  marks: number | null;
+  version: number;
+  updatedAt: string;
+  /** @nullable */
+  updatedByName: string | null;
+}
+
+export interface MarksSheet {
+  examination: MarksSheetExamination;
+  class: MarksSheetClass;
+  access: MarksSheetAccess;
+  subjects: MarksSheetSubject[];
+  students: MarksSheetStudent[];
+  /** Stored marks only. A student/subject pair with no entry has never been entered. */
+  entries: MarksSheetEntry[];
+  serverTime: string;
+}
+
+export interface MarkSaveEntry {
+  enrollmentId: string;
+  /**
+     * The mark, or null to leave/return the field blank. 0 is a real mark.
+     * @nullable
+     */
+  marks: number | null;
+  /**
+     * Version last seen by the client; null if no stored mark was seen.
+     * @nullable
+     */
+  expectedVersion: number | null;
+}
+
+export interface SaveMarksInput {
+  /**
+     * @minItems 1
+     * @maxItems 300
+     */
+  entries: MarkSaveEntry[];
+}
+
+export type MarkSaveOutcomeStatus = typeof MarkSaveOutcomeStatus[keyof typeof MarkSaveOutcomeStatus];
+
+
+export const MarkSaveOutcomeStatus = {
+  saved: 'saved',
+  unchanged: 'unchanged',
+  conflict: 'conflict',
+  rejected: 'rejected',
+} as const;
+
+export interface MarkSaveOutcome {
+  enrollmentId: string;
+  status: MarkSaveOutcomeStatus;
+  /**
+     * The stored mark after this request (current value for a conflict).
+     * @nullable
+     */
+  marks: number | null;
+  /** @nullable */
+  version: number | null;
+  /** @nullable */
+  updatedAt: string | null;
+  /**
+     * Who last changed the stored mark (conflicts).
+     * @nullable
+     */
+  updatedByName: string | null;
+  /**
+     * Rejection code
+     * @nullable
+     */
+  code: string | null;
+  /** @nullable */
+  message: string | null;
+}
+
+export interface SaveMarksResult {
+  outcomes: MarkSaveOutcome[];
+}
+
+export interface TeacherSubjectProgress {
+  subjectId: string;
+  subjectName: string;
+  maximumMarks: number;
+  entered: number;
+  expected: number;
+  outstanding: number;
+  complete: boolean;
+}
+
+export interface TeacherClass {
+  classId: string;
+  label: string;
+  studentCount: number;
+  subjects: TeacherSubjectProgress[];
+  progress: ExaminationProgress;
+  outstandingMarks: number;
+  completedSubjects: number;
+  totalSubjects: number;
+}
+
+export interface TeacherExamination {
+  examinationId: string;
+  name: string;
+  academicYearName: string;
+  status: ExaminationStatus;
+  phase: ExaminationPhase;
+  /** @nullable */
+  markEntryOpensAt: string | null;
+  /** @nullable */
+  markEntryClosesAt: string | null;
+  timezone: string;
+  canEnterMarks: boolean;
+  classes: TeacherClass[];
+  progress: ExaminationProgress;
+}
+
+export interface TeacherDashboard {
+  examinations: TeacherExamination[];
+  notifications: Notification[];
+  unreadNotificationCount: number;
+}
+
+export type MarkAuditEntryAction = typeof MarkAuditEntryAction[keyof typeof MarkAuditEntryAction];
+
+
+export const MarkAuditEntryAction = {
+  created: 'created',
+  updated: 'updated',
+  cleared: 'cleared',
+} as const;
+
+export interface MarkAuditEntry {
+  id: string;
+  action: MarkAuditEntryAction;
+  studentId: string;
+  studentNumber: string;
+  studentName: string;
+  subjectId: string;
+  subjectName: string;
+  /** @nullable */
+  previousMarks: number | null;
+  /** @nullable */
+  newMarks: number | null;
+  maximumMarks: number;
+  newVersion: number;
+  changedByUserId: string;
+  changedByName: string;
+  createdAt: string;
+}
+
+export interface MarkAuditTrail {
+  limit: number;
+  entries: MarkAuditEntry[];
+}
+
 /**
  * Invalid request
  */

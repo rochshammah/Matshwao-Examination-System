@@ -24,6 +24,8 @@ tags:
     description: Student profiles, enrolments, transfers, and progression
   - name: examinations
     description: Examination sessions, mark-entry windows, teacher allocations, monitoring, and result publication
+  - name: marks
+    description: Online marks entry, teacher dashboard and mark audit trail
   - name: notifications
     description: User notifications
 paths:
@@ -1299,6 +1301,105 @@ paths:
               schema: { $ref: "#/components/schemas/ExaminationMonitoring" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+  /schools/{schoolId}/teacher-dashboard:
+    get:
+      operationId: getTeacherDashboard
+      tags: [marks]
+      summary: The signed-in teacher's allocated examinations, classes, progress and notifications
+      description: Only classes allocated to the signed-in user are returned.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+      responses:
+        "200":
+          description: Teacher dashboard
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeacherDashboard" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /schools/{schoolId}/examinations/{examinationId}/classes/{classId}/marks-sheet:
+    get:
+      operationId: getMarksSheet
+      tags: [marks]
+      summary: Students, configured subjects and current marks for one class
+      description: >
+        The allocated teacher can load the sheet at any time; `access.canEdit` is true only inside the
+        open mark-entry window. Teachers cannot load classes that are not allocated to them. Super
+        Teachers and HODs can view any participating class read-only.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/ExaminationId"
+        - $ref: "#/components/parameters/ClassId"
+      responses:
+        "200":
+          description: Marks sheet
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarksSheet" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /schools/{schoolId}/examinations/{examinationId}/classes/{classId}/subjects/{subjectId}/marks:
+    put:
+      operationId: saveSubjectMarks
+      tags: [marks]
+      summary: Save marks for one subject of one class (allocated teacher, open window only)
+      description: >
+        Each entry is validated and saved independently and receives its own outcome. A blank mark is
+        `null` and is never stored as zero; zero is a real mark. `expectedVersion` is the version the
+        client last saw (`null` when it saw no stored mark); if the stored version differs the entry is
+        reported as a `conflict` and nothing is overwritten.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/ExaminationId"
+        - $ref: "#/components/parameters/ClassId"
+        - $ref: "#/components/parameters/SubjectId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SaveMarksInput" }
+      responses:
+        "200":
+          description: Per-entry outcomes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SaveMarksResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: Mark entry is not allowed (not allocated, not open yet, or closed)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarkEntryDenied" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /schools/{schoolId}/examinations/{examinationId}/classes/{classId}/mark-audit:
+    get:
+      operationId: getMarkAuditTrail
+      tags: [marks]
+      summary: Mark audit trail for a class (Super Teacher)
+      description: Newest first, up to 500 entries. Read-only; audit records cannot be edited or deleted.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/ExaminationId"
+        - $ref: "#/components/parameters/ClassId"
+      responses:
+        "200":
+          description: Audit trail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MarkAuditTrail" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   parameters:
     SchoolId:
@@ -1308,6 +1409,16 @@ components:
       schema: { type: string, format: uuid }
     ExaminationId:
       name: examinationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ClassId:
+      name: classId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SubjectId:
+      name: subjectId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -2150,3 +2261,197 @@ components:
           type: array
           items: { $ref: "#/components/schemas/Examination" }
       required: [generatedAt, timezone, active, upcoming, closed, drafts]
+    MarksSheetExamination:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        academicYearName: { type: string }
+        status: { $ref: "#/components/schemas/ExaminationStatus" }
+        phase: { $ref: "#/components/schemas/ExaminationPhase" }
+        markEntryOpensAt: { type: [string, "null"], format: date-time }
+        markEntryClosesAt: { type: [string, "null"], format: date-time }
+        timezone: { type: string }
+      required: [id, name, academicYearName, status, phase, markEntryOpensAt, markEntryClosesAt, timezone]
+    MarksSheetClass:
+      type: object
+      properties:
+        classId: { type: string, format: uuid }
+        label: { type: string }
+        standardNumber: { type: integer }
+      required: [classId, label, standardNumber]
+    MarksSheetAccess:
+      type: object
+      properties:
+        canEdit: { type: boolean }
+        code: { type: [string, "null"], description: "Why editing is unavailable, e.g. closed, not_yet_open, read_only." }
+        message: { type: [string, "null"] }
+      required: [canEdit, code, message]
+    MarksSheetSubject:
+      type: object
+      properties:
+        subjectId: { type: string, format: uuid }
+        subjectName: { type: string }
+        maximumMarks: { type: number }
+        isCapa: { type: boolean }
+        includeInOverall: { type: boolean }
+        entered: { type: integer }
+        expected: { type: integer }
+      required: [subjectId, subjectName, maximumMarks, isCapa, includeInOverall, entered, expected]
+    MarksSheetStudent:
+      type: object
+      properties:
+        enrollmentId: { type: string, format: uuid }
+        studentId: { type: string, format: uuid }
+        studentNumber: { type: string }
+        fullName: { type: string }
+        gender: { type: string }
+      required: [enrollmentId, studentId, studentNumber, fullName, gender]
+    MarksSheetEntry:
+      type: object
+      properties:
+        enrollmentId: { type: string, format: uuid }
+        subjectId: { type: string, format: uuid }
+        marks:
+          type: [number, "null"]
+          description: null is blank (not entered). 0 is an entered zero.
+        version: { type: integer }
+        updatedAt: { type: string, format: date-time }
+        updatedByName: { type: [string, "null"] }
+      required: [enrollmentId, subjectId, marks, version, updatedAt, updatedByName]
+    MarksSheet:
+      type: object
+      properties:
+        examination: { $ref: "#/components/schemas/MarksSheetExamination" }
+        class: { $ref: "#/components/schemas/MarksSheetClass" }
+        access: { $ref: "#/components/schemas/MarksSheetAccess" }
+        subjects:
+          type: array
+          items: { $ref: "#/components/schemas/MarksSheetSubject" }
+        students:
+          type: array
+          items: { $ref: "#/components/schemas/MarksSheetStudent" }
+        entries:
+          type: array
+          description: Stored marks only. A student/subject pair with no entry has never been entered.
+          items: { $ref: "#/components/schemas/MarksSheetEntry" }
+        serverTime: { type: string, format: date-time }
+      required: [examination, class, access, subjects, students, entries, serverTime]
+    MarkSaveEntry:
+      type: object
+      properties:
+        enrollmentId: { type: string, format: uuid }
+        marks:
+          type: [number, "null"]
+          description: The mark, or null to leave/return the field blank. 0 is a real mark.
+        expectedVersion:
+          type: [integer, "null"]
+          description: Version last seen by the client; null if no stored mark was seen.
+      required: [enrollmentId, marks, expectedVersion]
+    SaveMarksInput:
+      type: object
+      properties:
+        entries:
+          type: array
+          minItems: 1
+          maxItems: 300
+          items: { $ref: "#/components/schemas/MarkSaveEntry" }
+      required: [entries]
+    MarkSaveOutcome:
+      type: object
+      properties:
+        enrollmentId: { type: string, format: uuid }
+        status: { type: string, enum: [saved, unchanged, conflict, rejected] }
+        marks: { type: [number, "null"], description: The stored mark after this request (current value for a conflict). }
+        version: { type: [integer, "null"] }
+        updatedAt: { type: [string, "null"], format: date-time }
+        updatedByName: { type: [string, "null"], description: Who last changed the stored mark (conflicts). }
+        code: { type: [string, "null"], description: Rejection code, e.g. exceeds_maximum. }
+        message: { type: [string, "null"] }
+      required: [enrollmentId, status, marks, version, updatedAt, updatedByName, code, message]
+    SaveMarksResult:
+      type: object
+      properties:
+        outcomes:
+          type: array
+          items: { $ref: "#/components/schemas/MarkSaveOutcome" }
+      required: [outcomes]
+    TeacherSubjectProgress:
+      type: object
+      properties:
+        subjectId: { type: string, format: uuid }
+        subjectName: { type: string }
+        maximumMarks: { type: number }
+        entered: { type: integer }
+        expected: { type: integer }
+        outstanding: { type: integer }
+        complete: { type: boolean }
+      required: [subjectId, subjectName, maximumMarks, entered, expected, outstanding, complete]
+    TeacherClass:
+      type: object
+      properties:
+        classId: { type: string, format: uuid }
+        label: { type: string }
+        studentCount: { type: integer }
+        subjects:
+          type: array
+          items: { $ref: "#/components/schemas/TeacherSubjectProgress" }
+        progress: { $ref: "#/components/schemas/ExaminationProgress" }
+        outstandingMarks: { type: integer }
+        completedSubjects: { type: integer }
+        totalSubjects: { type: integer }
+      required: [classId, label, studentCount, subjects, progress, outstandingMarks, completedSubjects, totalSubjects]
+    TeacherExamination:
+      type: object
+      properties:
+        examinationId: { type: string, format: uuid }
+        name: { type: string }
+        academicYearName: { type: string }
+        status: { $ref: "#/components/schemas/ExaminationStatus" }
+        phase: { $ref: "#/components/schemas/ExaminationPhase" }
+        markEntryOpensAt: { type: [string, "null"], format: date-time }
+        markEntryClosesAt: { type: [string, "null"], format: date-time }
+        timezone: { type: string }
+        canEnterMarks: { type: boolean }
+        classes:
+          type: array
+          items: { $ref: "#/components/schemas/TeacherClass" }
+        progress: { $ref: "#/components/schemas/ExaminationProgress" }
+      required: [examinationId, name, academicYearName, status, phase, markEntryOpensAt, markEntryClosesAt, timezone, canEnterMarks, classes, progress]
+    TeacherDashboard:
+      type: object
+      properties:
+        examinations:
+          type: array
+          items: { $ref: "#/components/schemas/TeacherExamination" }
+        notifications:
+          type: array
+          items: { $ref: "#/components/schemas/Notification" }
+        unreadNotificationCount: { type: integer }
+      required: [examinations, notifications, unreadNotificationCount]
+    MarkAuditEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string, enum: [created, updated, cleared] }
+        studentId: { type: string, format: uuid }
+        studentNumber: { type: string }
+        studentName: { type: string }
+        subjectId: { type: string, format: uuid }
+        subjectName: { type: string }
+        previousMarks: { type: [number, "null"] }
+        newMarks: { type: [number, "null"] }
+        maximumMarks: { type: number }
+        newVersion: { type: integer }
+        changedByUserId: { type: string, format: uuid }
+        changedByName: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, action, studentId, studentNumber, studentName, subjectId, subjectName, previousMarks, newMarks, maximumMarks, newVersion, changedByUserId, changedByName, createdAt]
+    MarkAuditTrail:
+      type: object
+      properties:
+        limit: { type: integer }
+        entries:
+          type: array
+          items: { $ref: "#/components/schemas/MarkAuditEntry" }
+      required: [limit, entries]

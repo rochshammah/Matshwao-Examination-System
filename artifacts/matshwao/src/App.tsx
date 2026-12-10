@@ -22,6 +22,7 @@ import AcademicSetupPage from './pages/AcademicSetupPage';
 import StudentsPage from './pages/StudentsPage';
 import PromotionsPage from './pages/PromotionsPage';
 import ExaminationsPage from './pages/ExaminationsPage';
+import MarksEntryPage from './pages/MarksEntryPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 20_000, retry: 1, refetchOnWindowFocus: false } },
@@ -428,6 +429,7 @@ function Router() {
     <Route path="/students/:studentId"><Protected><StudentsRoute /></Protected></Route>
     <Route path="/promotions"><Protected><PromotionsRoute /></Protected></Route>
     <Route path="/examinations"><Protected><ExaminationsRoute /></Protected></Route>
+    <Route path="/examinations/:examinationId/classes/:classId/marks">{(params) => <Protected><MarksRoute examinationId={params.examinationId} classId={params.classId} /></Protected>}</Route>
     <Route path="/examinations/:examinationId">{(params) => <Protected><ExaminationsRoute examinationId={params.examinationId} /></Protected>}</Route>
     <Route path="/users"><Protected><UsersPage /></Protected></Route>
     <Route path="/activity"><Protected><ActivityPage /></Protected></Route>
@@ -436,6 +438,7 @@ function Router() {
   </Switch>;
 }
 function StudentsRoute() { return <StudentsPage current={useCurrentUser()} />; }
+function MarksRoute({ examinationId, classId }: { examinationId: string; classId: string }) { return <MarksEntryPage current={useCurrentUser()} examinationId={examinationId} classId={classId} />; }
 function ExaminationsRoute({ examinationId }: { examinationId?: string }) { return <ExaminationsPage current={useCurrentUser()} examinationId={examinationId} />; }
 function PromotionsRoute() { return <PromotionsPage current={useCurrentUser()} />; }
 function ClerkProviderWithRoutes() {

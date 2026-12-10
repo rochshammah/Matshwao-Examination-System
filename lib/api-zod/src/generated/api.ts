@@ -2681,3 +2681,190 @@ export const GetExaminationMonitoringResponse = zod.object({
 })
 
 
+/**
+ * Only classes allocated to the signed-in user are returned.
+ * @summary The signed-in teacher's allocated examinations, classes, progress and notifications
+ */
+export const GetTeacherDashboardParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const GetTeacherDashboardResponse = zod.object({
+  "examinations": zod.array(zod.object({
+  "examinationId": zod.string().uuid(),
+  "name": zod.string(),
+  "academicYearName": zod.string(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string(),
+  "canEnterMarks": zod.boolean(),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "label": zod.string(),
+  "studentCount": zod.number().int(),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "maximumMarks": zod.number(),
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "outstanding": zod.number().int(),
+  "complete": zod.boolean()
+})),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+}),
+  "outstandingMarks": zod.number().int(),
+  "completedSubjects": zod.number().int(),
+  "totalSubjects": zod.number().int()
+})),
+  "progress": zod.object({
+  "entered": zod.number().int(),
+  "expected": zod.number().int(),
+  "percent": zod.number().int().nullable()
+})
+})),
+  "notifications": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "title": zod.string(),
+  "body": zod.string(),
+  "kind": zod.string().nullable().describe('Category such as examination.allocated or examination.deadline_extended.'),
+  "examinationId": zod.string().uuid().nullable().describe('The related examination, when the notification is about one.'),
+  "readAt": zod.coerce.date().nullable(),
+  "createdAt": zod.coerce.date()
+})),
+  "unreadNotificationCount": zod.number().int()
+})
+
+
+/**
+ * The allocated teacher can load the sheet at any time; `access.canEdit` is true only inside the open mark-entry window. Teachers cannot load classes that are not allocated to them. Super Teachers and HODs can view any participating class read-only.
+ * @summary Students, configured subjects and current marks for one class
+ */
+export const GetMarksSheetParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid(),
+  "classId": zod.coerce.string().uuid()
+})
+
+export const GetMarksSheetResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "academicYearName": zod.string(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "phase": zod.enum(['draft', 'upcoming', 'open', 'closed', 'archived']).describe('Derived from status, the mark-entry window and the current time.'),
+  "markEntryOpensAt": zod.coerce.date().nullable(),
+  "markEntryClosesAt": zod.coerce.date().nullable(),
+  "timezone": zod.string()
+}),
+  "class": zod.object({
+  "classId": zod.string().uuid(),
+  "label": zod.string(),
+  "standardNumber": zod.number().int()
+}),
+  "access": zod.object({
+  "canEdit": zod.boolean(),
+  "code": zod.string().nullable().describe('Why editing is unavailable, e.g. closed, not_yet_open, read_only.'),
+  "message": zod.string().nullable()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "maximumMarks": zod.number(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "entered": zod.number().int(),
+  "expected": zod.number().int()
+})),
+  "students": zod.array(zod.object({
+  "enrollmentId": zod.string().uuid(),
+  "studentId": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "gender": zod.string()
+})),
+  "entries": zod.array(zod.object({
+  "enrollmentId": zod.string().uuid(),
+  "subjectId": zod.string().uuid(),
+  "marks": zod.number().nullable().describe('null is blank (not entered). 0 is an entered zero.'),
+  "version": zod.number().int(),
+  "updatedAt": zod.coerce.date(),
+  "updatedByName": zod.string().nullable()
+})).describe('Stored marks only. A student/subject pair with no entry has never been entered.'),
+  "serverTime": zod.coerce.date()
+})
+
+
+/**
+ * Each entry is validated and saved independently and receives its own outcome. A blank mark is `null` and is never stored as zero; zero is a real mark. `expectedVersion` is the version the client last saw (`null` when it saw no stored mark); if the stored version differs the entry is reported as a `conflict` and nothing is overwritten.
+ * @summary Save marks for one subject of one class (allocated teacher, open window only)
+ */
+export const SaveSubjectMarksParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid(),
+  "classId": zod.coerce.string().uuid(),
+  "subjectId": zod.coerce.string().uuid()
+})
+
+export const saveSubjectMarksBodyEntriesMax = 300;
+
+
+
+export const SaveSubjectMarksBody = zod.object({
+  "entries": zod.array(zod.object({
+  "enrollmentId": zod.string().uuid(),
+  "marks": zod.number().nullable().describe('The mark, or null to leave/return the field blank. 0 is a real mark.'),
+  "expectedVersion": zod.number().int().nullable().describe('Version last seen by the client; null if no stored mark was seen.')
+})).min(1).max(saveSubjectMarksBodyEntriesMax)
+})
+
+export const SaveSubjectMarksResponse = zod.object({
+  "outcomes": zod.array(zod.object({
+  "enrollmentId": zod.string().uuid(),
+  "status": zod.enum(['saved', 'unchanged', 'conflict', 'rejected']),
+  "marks": zod.number().nullable().describe('The stored mark after this request (current value for a conflict).'),
+  "version": zod.number().int().nullable(),
+  "updatedAt": zod.coerce.date().nullable(),
+  "updatedByName": zod.string().nullable().describe('Who last changed the stored mark (conflicts).'),
+  "code": zod.string().nullable().describe('Rejection code'),
+  "message": zod.string().nullable()
+}))
+})
+
+
+/**
+ * Newest first, up to 500 entries. Read-only; audit records cannot be edited or deleted.
+ * @summary Mark audit trail for a class (Super Teacher)
+ */
+export const GetMarkAuditTrailParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid(),
+  "classId": zod.coerce.string().uuid()
+})
+
+export const GetMarkAuditTrailResponse = zod.object({
+  "limit": zod.number().int(),
+  "entries": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "action": zod.enum(['created', 'updated', 'cleared']),
+  "studentId": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "studentName": zod.string(),
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "previousMarks": zod.number().nullable(),
+  "newMarks": zod.number().nullable(),
+  "maximumMarks": zod.number(),
+  "newVersion": zod.number().int(),
+  "changedByUserId": zod.string().uuid(),
+  "changedByName": zod.string(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+

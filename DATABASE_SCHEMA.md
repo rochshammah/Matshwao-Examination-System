@@ -162,6 +162,25 @@ Matshwao uses PostgreSQL and Drizzle ORM. UUIDs are primary keys. Timestamps are
 
 - Added nullable `kind` and `examination_id` (references `examinations`, cascade) so a notification can link to its examination.
 
+## Online marks entry and audit (Phase 5)
+
+### `student_exam_results` (changed)
+
+- `marks_awarded` is now **nullable**: `NULL` is a blank mark, `0` is an entered zero. Existing rows are unaffected.
+- Added `class_id` (class the mark was entered for), `version` (integer, starts at 1, incremented on every change; the concurrency token), `updated_at` and `updated_by_user_id`.
+- `grade` is populated at save time from the examination's grading snapshot; it is `NULL` for a blank mark.
+- Unique `(examination_id, enrollment_id, subject_id)` is unchanged and is what makes concurrent first-time saves safe.
+
+### `examination_mark_audits`
+
+- Append-only: `school_id`, `examination_id`, `class_id`, `student_id`, `enrollment_id`, `subject_id`, `result_id`, `action` (`created`, `updated`, `cleared`), `previous_marks`, `new_marks` (both nullable: `NULL` means blank), `maximum_marks`, `previous_version`, `new_version`, `changed_by_user_id`, `created_at`. All foreign keys are `RESTRICT`, so audited records cannot be removed from under the trail.
+
+### Audit immutability
+
+- Triggers on `audit_logs` and `examination_mark_audits` reject `UPDATE`, `DELETE` and `TRUNCATE` (function `matshwao_protect_audit_records`). They are not part of the Drizzle schema, so `drizzle-kit push` does not create them; the API installs them idempotently at start-up (`installAuditProtection` in `lib/db/src/audit-protection.ts`).
+- Maintenance and automated test clean-up use `withAuditMaintenance`, which sets `app.audit_maintenance = 'on'` for one transaction.
+- Consequence: schools, users and examinations that have audit records cannot be deleted, which is intended.
+
 ## Authentication sessions
 
 Clerk owns password storage, email verification, reset flows, and browser sessions. Matshwao does not store passwords or duplicate Clerk sessions in PostgreSQL.

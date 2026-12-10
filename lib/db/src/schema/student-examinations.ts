@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   check,
   index,
+  integer,
   numeric,
   pgTable,
   timestamp,
@@ -37,11 +38,28 @@ export const studentExamResultsTable = pgTable(
     subjectId: uuid("subject_id")
       .notNull()
       .references(() => subjectsTable.id, { onDelete: "restrict" }),
-    marksAwarded: numeric("marks_awarded", { precision: 8, scale: 2 }).notNull(),
+    /**
+     * NULL means blank (pending / cleared). Zero is a real, entered mark and
+     * is also what a student who missed the examination receives. Never
+     * coalesce NULL to 0 in analysis.
+     */
+    marksAwarded: numeric("marks_awarded", { precision: 8, scale: 2 }),
     grade: gradeCodeEnum("grade"),
+    /** The class the mark was entered for (the class can change after a transfer). */
+    classId: uuid("class_id").references(() => classesTable.id, {
+      onDelete: "restrict",
+    }),
+    /** Optimistic-concurrency token; incremented on every change. */
+    version: integer("version").notNull().default(1),
     recordedAt: timestamp("recorded_at", { withTimezone: true })
       .notNull()
       .defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    updatedByUserId: uuid("updated_by_user_id").references(() => usersTable.id, {
+      onDelete: "set null",
+    }),
   },
   (table) => [
     uniqueIndex("student_exam_results_exam_enrollment_subject_unique").on(

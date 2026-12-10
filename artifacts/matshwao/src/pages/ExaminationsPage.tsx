@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "re
 import { Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import {
+  getGetMarkAuditTrailQueryKey,
+  useGetMarkAuditTrail,
   getGetAcademicConfigurationQueryKey,
   getGetExaminationMonitoringQueryKey,
   getGetExaminationQueryKey,
@@ -35,54 +37,10 @@ import {
   ArrowLeft, ArrowRight, CalendarClock, Check, Eye, EyeOff, LockKeyhole, Pencil,
   Plus, RotateCcw, ShieldCheck, Trash2, UserRoundCog, X,
 } from "lucide-react";
+import { Modal, PhaseBadge, ProgressBar, errorMessage, formatWhen, toLocalInput } from "./examinationUi";
+import TeacherWorkspace from "./TeacherWorkspace";
 
 type Props = { current: CurrentUser; examinationId?: string };
-
-const PHASE_LABEL: Record<ExaminationPhase, string> = {
-  draft: "Draft",
-  upcoming: "Upcoming",
-  open: "Mark entry open",
-  closed: "Mark entry closed",
-  archived: "Archived",
-};
-
-function errorMessage(error: unknown, fallback: string): string {
-  const data = (error as { data?: { error?: string } } | null)?.data;
-  return data?.error ?? fallback;
-}
-
-function formatWhen(value: string | null, timeZone: string): string {
-  if (!value) return "Not set";
-  return new Intl.DateTimeFormat("en-GB", { timeZone, dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
-}
-
-/** ISO instant -> `YYYY-MM-DDTHH:mm` wall-clock in the school's zone, for datetime-local inputs. */
-function toLocalInput(value: string | null, timeZone: string): string {
-  if (!value) return "";
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-  }).formatToParts(new Date(value));
-  const p = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
-  return `${p("year")}-${p("month")}-${p("day")}T${p("hour")}:${p("minute")}`;
-}
-
-function PhaseBadge({ phase }: { phase: ExaminationPhase }) {
-  return <span className={`exam-phase exam-phase-${phase}`} data-testid={`badge-phase-${phase}`}>{phase === "open" && <i />}{PHASE_LABEL[phase]}</span>;
-}
-
-function ProgressBar({ entered, expected, percent }: { entered: number; expected: number; percent: number | null }) {
-  if (expected === 0) return <span className="table-muted">No enrolled students yet</span>;
-  return <div className="exam-progress" title={`${entered} of ${expected} marks entered`}><div><span style={{ width: `${percent ?? 0}%` }} /></div><small>{entered === 0 ? "No marks entered yet" : `${entered} / ${expected} · ${percent}%`}</small></div>;
-}
-
-function Modal({ title, subtitle, onClose, children }: { title: string; subtitle: string; onClose: () => void; children: ReactNode }) {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}><section className="modal-card" role="dialog" aria-modal="true" aria-label={title}><div className="modal-top"><div><span className="eyebrow">EXAMINATIONS</span><h2>{title}</h2><p>{subtitle}</p></div><button className="icon-button" onClick={onClose} aria-label="Close dialog" data-testid="button-close-dialog"><X size={17} /></button></div>{children}</section></div>;
-}
 
 function useSchoolScope(current: CurrentUser) {
   const admin = current.platformRole === "platform_admin";
@@ -142,6 +100,7 @@ function ExaminationListView({ schoolId, canManage, isTeacher, picker }: { schoo
     { key: "closed", title: "Closed", hint: "Teacher mark entry is locked", items: keep(data.closed) },
     ...(canManage ? [{ key: "drafts", title: "Drafts", hint: "Being prepared; teachers cannot enter marks", items: keep(data.drafts) }] : []),
   ] : [];
+  if (isTeacher) return <><TeacherWorkspace schoolId={schoolId} />{picker}</>;
   return <div className="exam-page">
     <Heading title={isTeacher ? "My examinations" : "Examination monitoring"} subtitle={isTeacher ? "Examinations you are allocated to, and when you can enter marks." : "Mark-entry windows, allocated teachers and progress across the school."} action={canManage ? <button className="button-primary" onClick={() => setOpen(true)} data-testid="button-new-examination"><Plus size={16} /> New examination</button> : undefined} />
     {picker}
@@ -308,6 +267,7 @@ function AllocationSection({ schoolId, exam, canManage, onChanged }: { schoolId:
   const [teacherId, setTeacherId] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [changing, setChanging] = useState<ExaminationClass | null>(null);
+  const [auditing, setAuditing] = useState<ExaminationClass | null>(null);
   const teachers = (users.data ?? []).filter((u) => u.status === "active" && u.memberships.some((m) => m.schoolId === schoolId && m.role === "teacher" && m.isActive));
   const free = exam.classes.filter((c) => !c.teacherUserId);
   const locked = exam.status === "archived";
@@ -317,7 +277,7 @@ function AllocationSection({ schoolId, exam, canManage, onChanged }: { schoolId:
     {error && <div className="academic-notice error" role="alert" data-testid="error-allocation">{errorMessage(error, "The allocation could not be saved.")}</div>}
     <div className="table-wrap"><table className="data-table"><thead><tr><th>Class</th><th>Allocated teacher</th><th>Mark-entry progress</th>{canManage && <th />}</tr></thead>
       <tbody>{exam.classes.map((c) => <tr key={c.classId} data-testid={`row-class-${c.label.replace(/\s/g, "-")}`}><td><b>{c.label}</b></td><td>{c.teacherName ?? <span className="exam-unallocated">Not allocated</span>}</td><td><ProgressBar {...c.progress} /></td>
-        {canManage && <td className="exam-row-actions">{c.allocationId && !locked && <><button className="icon-button" title="Change teacher" aria-label={`Change teacher for ${c.label}`} onClick={() => setChanging(c)} data-testid={`button-change-${c.label.replace(/\s/g, "-")}`}><UserRoundCog size={15} /></button><button className="icon-button" title="Remove allocation" aria-label={`Remove allocation for ${c.label}`} disabled={remove.isPending} onClick={() => remove.mutate({ schoolId, examinationId: exam.id, allocationId: c.allocationId! }, { onSuccess: () => onChanged(`${c.label} is no longer allocated.`) })} data-testid={`button-remove-${c.label.replace(/\s/g, "-")}`}><Trash2 size={15} /></button></>}</td>}</tr>)}</tbody></table></div>
+        {canManage && <td className="exam-row-actions"><Link href={`/examinations/${exam.id}/classes/${c.classId}/marks?school=${schoolId}`} className="quiet-link" data-testid={`link-view-marks-${c.label.replace(/\s/g, "-")}`}>View marks</Link><button className="quiet-link" onClick={() => setAuditing(c)} data-testid={`button-audit-${c.label.replace(/\s/g, "-")}`}>Mark audit</button>{c.allocationId && !locked && <><button className="icon-button" title="Change teacher" aria-label={`Change teacher for ${c.label}`} onClick={() => setChanging(c)} data-testid={`button-change-${c.label.replace(/\s/g, "-")}`}><UserRoundCog size={15} /></button><button className="icon-button" title="Remove allocation" aria-label={`Remove allocation for ${c.label}`} disabled={remove.isPending} onClick={() => remove.mutate({ schoolId, examinationId: exam.id, allocationId: c.allocationId! }, { onSuccess: () => onChanged(`${c.label} is no longer allocated.`) })} data-testid={`button-remove-${c.label.replace(/\s/g, "-")}`}><Trash2 size={15} /></button></>}</td>}</tr>)}</tbody></table></div>
     {canManage && !locked && free.length > 0 && <form className="exam-allocate-form" onSubmit={(e) => { e.preventDefault(); allocate.mutate({ schoolId, examinationId: exam.id, data: { teacherUserId: teacherId, classIds: picked } }, { onSuccess: (r) => { setPicked([]); onChanged(`${r.createdCount} class${r.createdCount === 1 ? "" : "es"} allocated.`); } }); }}>
       <b>Allocate a teacher</b>
       <select required value={teacherId} onChange={(e) => setTeacherId(e.target.value)} aria-label="Teacher" data-testid="select-allocate-teacher"><option value="">Choose a teacher</option>{teachers.map((t) => <option key={t.id} value={t.id}>{t.fullName}</option>)}</select>
@@ -325,6 +285,7 @@ function AllocationSection({ schoolId, exam, canManage, onChanged }: { schoolId:
       <button className="button-primary" disabled={!teacherId || picked.length === 0 || allocate.isPending} data-testid="button-allocate">{allocate.isPending ? "Allocating…" : "Allocate"}</button>
     </form>}
     {canManage && free.length === 0 && exam.classes.length > 0 && <p className="exam-hint"><ShieldCheck size={13} /> Every participating class has an allocated teacher.</p>}
+    {auditing && <MarkAuditDialog schoolId={schoolId} examinationId={exam.id} cls={auditing} timeZone={exam.timezone} onClose={() => setAuditing(null)} />}
     {changing && <Modal title={`Change teacher for ${changing.label}`} subtitle="The new teacher takes over the whole class for this examination." onClose={() => setChanging(null)}><ChangeTeacher teachers={teachers.filter((t) => t.id !== changing.teacherUserId)} pending={change.isPending} error={change.error} onSubmit={(id) => change.mutate({ schoolId, examinationId: exam.id, allocationId: changing.allocationId!, data: { teacherUserId: id } }, { onSuccess: () => { onChanged(`${changing.label} reassigned.`); setChanging(null); } })} /></Modal>}
   </section>;
 }
@@ -362,4 +323,15 @@ function DeadlineHistory({ detail }: { detail: ExaminationDetail }) {
   return <section className="surface" data-testid="section-deadline-history"><div className="section-head"><div><span className="eyebrow">DEADLINE HISTORY</span><h2>Extensions and reopenings</h2></div></div>
     {detail.deadlineChanges.length === 0 ? <p className="exam-hint">The deadline has not been changed.</p> : <div className="activity-list">{detail.deadlineChanges.map((c) => <article className="activity-row" key={c.id} data-testid={`deadline-change-${c.id}`}><span className="activity-node"><span /></span><div className="activity-copy"><b>{c.kind === "extension" ? "Deadline extended" : "Mark entry reopened"}</b><p>{formatWhen(c.previousClosesAt, tz)} <ArrowRight size={11} /> {formatWhen(c.newClosesAt, tz)}</p><p>“{c.reason}”</p><small>{c.changedByName} · {formatWhen(c.createdAt, tz)}</small></div></article>)}</div>}
   </section>;
+}
+
+function MarkAuditDialog({ schoolId, examinationId, cls, timeZone, onClose }: { schoolId: string; examinationId: string; cls: ExaminationClass; timeZone: string; onClose: () => void }) {
+  const trail = useGetMarkAuditTrail(schoolId, examinationId, cls.classId, { query: { queryKey: getGetMarkAuditTrailQueryKey(schoolId, examinationId, cls.classId) } });
+  const show = (value: number | null) => (value === null ? "blank" : String(value));
+  return <Modal title={`Mark audit · ${cls.label}`} subtitle="Every mark creation and change, newest first. Audit records cannot be edited or deleted." onClose={onClose}>
+    {trail.isLoading ? <div className="skeleton" style={{ minHeight: 120 }} />
+      : trail.isError || !trail.data ? <div className="academic-notice error" role="alert">The audit trail could not be loaded.</div>
+      : trail.data.entries.length === 0 ? <p className="exam-hint">No marks have been entered for this class yet.</p>
+      : <div className="table-wrap" style={{ maxHeight: 420, overflow: "auto" }}><table className="data-table" data-testid="table-mark-audit"><thead><tr><th>When</th><th>Student</th><th>Subject</th><th>Change</th><th>By</th></tr></thead><tbody>{trail.data.entries.map((e) => <tr key={e.id}><td>{formatWhen(e.createdAt, timeZone)}</td><td>{e.studentName}<br /><small className="table-muted">{e.studentNumber}</small></td><td>{e.subjectName}</td><td><b>{show(e.previousMarks)}</b> <ArrowRight size={11} /> <b>{show(e.newMarks)}</b> <small className="table-muted">/ {e.maximumMarks} · {e.action}</small></td><td>{e.changedByName}</td></tr>)}</tbody></table>{trail.data.entries.length >= trail.data.limit && <p className="exam-hint">Showing the latest {trail.data.limit} changes.</p>}</div>}
+  </Modal>;
 }

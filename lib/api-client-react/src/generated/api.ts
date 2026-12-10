@@ -56,8 +56,10 @@ import type {
   HealthStatus,
   ManagedMembership,
   ManagedUser,
+  MarkAuditTrail,
   MarkEntryAccess,
   MarkEntryDenied,
+  MarksSheet,
   NotFoundResponse,
   Notification,
   PossibleStudentMatch,
@@ -66,6 +68,8 @@ import type {
   PromotionPreview,
   PromotionResult,
   ResultsVisibilityInput,
+  SaveMarksInput,
+  SaveMarksResult,
   School,
   SchoolInput,
   SchoolMemberInvite,
@@ -80,6 +84,7 @@ import type {
   StudentTransferInput,
   StudentUpdate,
   SubjectInput,
+  TeacherDashboard,
   UnauthorizedResponse,
   UserStatusUpdate
 } from './api.schemas';
@@ -4282,6 +4287,440 @@ export function useGetExaminationMonitoring<TData = Awaited<ReturnType<typeof ge
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetExaminationMonitoringQueryOptions(schoolId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetTeacherDashboardUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/teacher-dashboard`
+}
+
+/**
+ * Only classes allocated to the signed-in user are returned.
+ * @summary The signed-in teacher's allocated examinations, classes, progress and notifications
+ */
+export const getTeacherDashboard = async (schoolId: string, options?: Parameters<typeof customFetch>[1]): Promise<TeacherDashboard> => {
+
+  return customFetch<TeacherDashboard>(getGetTeacherDashboardUrl(schoolId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetTeacherDashboardQueryKey = (schoolId: string,) => {
+    return [
+    `/api/schools/${schoolId}/teacher-dashboard`
+    ] as const;
+    }
+
+
+export const getGetTeacherDashboardQueryOptions = <TData = Awaited<ReturnType<typeof getTeacherDashboard>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeacherDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetTeacherDashboardQueryKey(schoolId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getTeacherDashboard>>> = ({ signal }) => getTeacherDashboard(schoolId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getTeacherDashboard>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetTeacherDashboardQueryResult = NonNullable<Awaited<ReturnType<typeof getTeacherDashboard>>>
+export type GetTeacherDashboardQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetTeacherDashboard<TData = Awaited<ReturnType<typeof getTeacherDashboard>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeacherDashboard>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTeacherDashboard>>,
+          TError,
+          Awaited<ReturnType<typeof getTeacherDashboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTeacherDashboard<TData = Awaited<ReturnType<typeof getTeacherDashboard>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeacherDashboard>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getTeacherDashboard>>,
+          TError,
+          Awaited<ReturnType<typeof getTeacherDashboard>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetTeacherDashboard<TData = Awaited<ReturnType<typeof getTeacherDashboard>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeacherDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The signed-in teacher's allocated examinations, classes, progress and notifications
+ */
+
+export function useGetTeacherDashboard<TData = Awaited<ReturnType<typeof getTeacherDashboard>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getTeacherDashboard>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetTeacherDashboardQueryOptions(schoolId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMarksSheetUrl = (schoolId: string,
+    examinationId: string,
+    classId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/classes/${classId}/marks-sheet`
+}
+
+/**
+ * The allocated teacher can load the sheet at any time; `access.canEdit` is true only inside the open mark-entry window. Teachers cannot load classes that are not allocated to them. Super Teachers and HODs can view any participating class read-only.
+ * @summary Students, configured subjects and current marks for one class
+ */
+export const getMarksSheet = async (schoolId: string,
+    examinationId: string,
+    classId: string, options?: Parameters<typeof customFetch>[1]): Promise<MarksSheet> => {
+
+  return customFetch<MarksSheet>(getGetMarksSheetUrl(schoolId,examinationId,classId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarksSheetQueryKey = (schoolId: string,
+    examinationId: string,
+    classId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examinations/${examinationId}/classes/${classId}/marks-sheet`
+    ] as const;
+    }
+
+
+export const getGetMarksSheetQueryOptions = <TData = Awaited<ReturnType<typeof getMarksSheet>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarksSheet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarksSheetQueryKey(schoolId,examinationId,classId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarksSheet>>> = ({ signal }) => getMarksSheet(schoolId,examinationId,classId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined && examinationId !== null && examinationId !== undefined && classId !== null && classId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarksSheet>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMarksSheetQueryResult = NonNullable<Awaited<ReturnType<typeof getMarksSheet>>>
+export type GetMarksSheetQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+export function useGetMarksSheet<TData = Awaited<ReturnType<typeof getMarksSheet>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarksSheet>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarksSheet>>,
+          TError,
+          Awaited<ReturnType<typeof getMarksSheet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarksSheet<TData = Awaited<ReturnType<typeof getMarksSheet>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarksSheet>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarksSheet>>,
+          TError,
+          Awaited<ReturnType<typeof getMarksSheet>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarksSheet<TData = Awaited<ReturnType<typeof getMarksSheet>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarksSheet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Students, configured subjects and current marks for one class
+ */
+
+export function useGetMarksSheet<TData = Awaited<ReturnType<typeof getMarksSheet>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarksSheet>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMarksSheetQueryOptions(schoolId,examinationId,classId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveSubjectMarksUrl = (schoolId: string,
+    examinationId: string,
+    classId: string,
+    subjectId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/classes/${classId}/subjects/${subjectId}/marks`
+}
+
+/**
+ * Each entry is validated and saved independently and receives its own outcome. A blank mark is `null` and is never stored as zero; zero is a real mark. `expectedVersion` is the version the client last saw (`null` when it saw no stored mark); if the stored version differs the entry is reported as a `conflict` and nothing is overwritten.
+ * @summary Save marks for one subject of one class (allocated teacher, open window only)
+ */
+export const saveSubjectMarks = async (schoolId: string,
+    examinationId: string,
+    classId: string,
+    subjectId: string,
+    saveMarksInput: SaveMarksInput, options?: Parameters<typeof customFetch>[1]): Promise<SaveMarksResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<SaveMarksResult>(getSaveSubjectMarksUrl(schoolId,examinationId,classId,subjectId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveMarksInput)
+  }
+);}
+
+
+
+
+
+export const getSaveSubjectMarksMutationKey = () => ['saveSubjectMarks'] as const;
+
+export const getSaveSubjectMarksMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveSubjectMarks>>, TError,SaveSubjectMarksMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveSubjectMarks>>, TError,SaveSubjectMarksMutationVariables, TContext> => {
+
+const mutationKey = getSaveSubjectMarksMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveSubjectMarks>>, SaveSubjectMarksMutationVariables> = (props) => {
+          const {schoolId,examinationId,classId,subjectId,data} = props ?? {};
+
+          return  saveSubjectMarks(schoolId,examinationId,classId,subjectId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveSubjectMarksMutationResult = NonNullable<Awaited<ReturnType<typeof saveSubjectMarks>>>
+    export type SaveSubjectMarksMutationBody = BodyType<SaveMarksInput>
+    export type SaveSubjectMarksMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>
+    export type SaveSubjectMarksMutationVariables = {schoolId: string;examinationId: string;classId: string;subjectId: string;data: BodyType<SaveMarksInput>}
+
+    /**
+ * @summary Save marks for one subject of one class (allocated teacher, open window only)
+ */
+export const useSaveSubjectMarks = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | MarkEntryDenied | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveSubjectMarks>>, TError,SaveSubjectMarksMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveSubjectMarks>>,
+        TError,
+        SaveSubjectMarksMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveSubjectMarksMutationOptions(options), queryClient);
+    }
+
+export const getGetMarkAuditTrailUrl = (schoolId: string,
+    examinationId: string,
+    classId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/classes/${classId}/mark-audit`
+}
+
+/**
+ * Newest first, up to 500 entries. Read-only; audit records cannot be edited or deleted.
+ * @summary Mark audit trail for a class (Super Teacher)
+ */
+export const getMarkAuditTrail = async (schoolId: string,
+    examinationId: string,
+    classId: string, options?: Parameters<typeof customFetch>[1]): Promise<MarkAuditTrail> => {
+
+  return customFetch<MarkAuditTrail>(getGetMarkAuditTrailUrl(schoolId,examinationId,classId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMarkAuditTrailQueryKey = (schoolId: string,
+    examinationId: string,
+    classId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examinations/${examinationId}/classes/${classId}/mark-audit`
+    ] as const;
+    }
+
+
+export const getGetMarkAuditTrailQueryOptions = <TData = Awaited<ReturnType<typeof getMarkAuditTrail>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkAuditTrail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMarkAuditTrailQueryKey(schoolId,examinationId,classId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMarkAuditTrail>>> = ({ signal }) => getMarkAuditTrail(schoolId,examinationId,classId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined && examinationId !== null && examinationId !== undefined && classId !== null && classId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMarkAuditTrail>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMarkAuditTrailQueryResult = NonNullable<Awaited<ReturnType<typeof getMarkAuditTrail>>>
+export type GetMarkAuditTrailQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+export function useGetMarkAuditTrail<TData = Awaited<ReturnType<typeof getMarkAuditTrail>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkAuditTrail>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarkAuditTrail>>,
+          TError,
+          Awaited<ReturnType<typeof getMarkAuditTrail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarkAuditTrail<TData = Awaited<ReturnType<typeof getMarkAuditTrail>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkAuditTrail>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMarkAuditTrail>>,
+          TError,
+          Awaited<ReturnType<typeof getMarkAuditTrail>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMarkAuditTrail<TData = Awaited<ReturnType<typeof getMarkAuditTrail>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkAuditTrail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Mark audit trail for a class (Super Teacher)
+ */
+
+export function useGetMarkAuditTrail<TData = Awaited<ReturnType<typeof getMarkAuditTrail>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string,
+    classId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMarkAuditTrail>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMarkAuditTrailQueryOptions(schoolId,examinationId,classId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -90,3 +90,9 @@ export const deadlineChangeKindEnum = pgEnum("deadline_change_kind", [
   "extension",
   "reopening",
 ]);
+
+export const markAuditActionEnum = pgEnum("mark_audit_action", [
+  "created",
+  "updated",
+  "cleared",
+]);

@@ -919,3 +919,64 @@ html { min-width: 320px; }
   .exam-window-grid, .exam-form-row { grid-template-columns: 1fr; }
   .exam-grid { grid-template-columns: 1fr; }
 }
+
+/* ── Marks entry (Phase 5) ────────────────────────────────────────────── */
+.marks-page { display: grid; gap: 14px; }
+.marks-save-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.marks-save-area .button-primary { min-height: 38px; font-size: 12px; }
+.marks-indicator { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #e1f1ea; color: #1f5a4a; }
+.marks-indicator button { border: 0; background: transparent; text-decoration: underline; color: inherit; font: inherit; cursor: pointer; }
+.marks-indicator-warn { background: #f6ecd5; color: #7a5a14; }
+.marks-indicator-bad { background: #f6e1de; color: #8e3732; }
+.marks-indicator-busy { background: #e8eefb; color: #2d4b8f; }
+.dark .marks-indicator { background: #1d3a31; color: #9fd4c0; }
+.dark .marks-indicator-warn { background: #3a331c; color: #e3cf86; }
+.dark .marks-indicator-bad { background: #402523; color: #f2a9a3; }
+.dark .marks-indicator-busy { background: #1f2a45; color: #aebdf0; }
+.marks-toolbar { padding: 12px 14px; display: grid; gap: 10px; }
+.marks-subjects { display: flex; gap: 8px; flex-wrap: wrap; }
+.marks-subject { display: grid; text-align: left; gap: 1px; padding: 8px 14px; border-radius: 10px; border: 1px solid hsl(var(--border)); background: hsl(var(--card)); color: inherit; cursor: pointer; font: inherit; }
+.marks-subject b { font-size: 12px; } .marks-subject small { font-size: 10px; color: hsl(var(--muted-foreground)); }
+.marks-subject.active { border-color: hsl(var(--primary)); box-shadow: 0 0 0 2px hsl(var(--primary) / .2); }
+.marks-subject.complete small { color: #1f5a4a; font-weight: 700; }
+.marks-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.marks-tools .button-primary, .marks-tools .button-secondary { min-height: 36px; font-size: 11px; }
+.marks-search { display: inline-flex; align-items: center; gap: 6px; border: 1px solid hsl(var(--border)); border-radius: 8px; padding: 0 10px; height: 36px; flex: 1; min-width: 180px; max-width: 320px; }
+.marks-search input { border: 0; outline: 0; background: transparent; font: inherit; font-size: 12px; width: 100%; color: inherit; }
+.marks-summary { margin: 0; font-size: 12px; }
+.marks-table-wrap { overflow-x: auto; }
+.marks-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 12px; }
+.marks-table th { position: sticky; top: 0; background: hsl(var(--card)); text-align: left; padding: 9px 10px; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: hsl(var(--muted-foreground)); border-bottom: 1px solid hsl(var(--border)); z-index: 1; }
+.marks-sort { border: 0; background: transparent; font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; padding: 0; }
+.marks-table td { padding: 5px 10px; border-bottom: 1px solid hsl(var(--border) / .6); }
+.marks-row { content-visibility: auto; contain-intrinsic-size: auto 44px; }
+.marks-row:hover { background: hsl(var(--muted) / .45); }
+.marks-index { width: 34px; color: hsl(var(--muted-foreground)); }
+.marks-number { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.marks-name { font-weight: 600; min-width: 160px; }
+.marks-col { width: 130px; }
+.marks-max { color: hsl(var(--muted-foreground)); text-align: right; width: 80px; }
+.marks-input { width: 100%; height: 36px; border-radius: 8px; border: 1px solid hsl(var(--border)); padding: 0 10px; font: inherit; font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; background: hsl(var(--card)); color: inherit; }
+.marks-input:focus { outline: 3px solid hsl(var(--primary) / .45); outline-offset: 1px; border-color: hsl(var(--primary)); }
+.marks-input[readonly] { background: hsl(var(--muted) / .5); cursor: not-allowed; }
+.marks-input[aria-invalid="true"] { border-color: #b3443d; }
+.marks-row-dirty .marks-input { border-color: #b6803b; }
+.marks-row-saved .marks-input { border-color: #3f8a73; }
+.marks-row-conflict { background: #fbf1da55; }
+.marks-status { min-width: 150px; }
+.marks-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px; }
+.marks-chip.muted { color: hsl(var(--muted-foreground)); background: hsl(var(--muted)); }
+.marks-chip.ok { color: #1f5a4a; background: #e1f1ea; } .marks-chip.warn { color: #7a5a14; background: #f6ecd5; }
+.marks-chip.bad { color: #8e3732; background: #f6e1de; white-space: normal; } .marks-chip.busy { color: #2d4b8f; background: #e8eefb; }
+.marks-chip button, .marks-conflict button { border: 1px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: 10px; border-radius: 6px; padding: 2px 7px; margin-left: 4px; cursor: pointer; }
+.marks-conflict { display: grid; gap: 4px; font-size: 10.5px; color: #7a5a14; }
+.marks-none { text-align: center; padding: 24px; color: hsl(var(--muted-foreground)); }
+.spin { animation: marks-spin 1s linear infinite; } @keyframes marks-spin { to { transform: rotate(360deg); } }
+kbd { border: 1px solid hsl(var(--border)); border-radius: 4px; padding: 0 4px; font-size: 10px; }
+.teacher-classes { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.teacher-class { border: 1px solid hsl(var(--border)); border-radius: 12px; padding: 14px; display: grid; gap: 10px; }
+.teacher-class h3 { margin: 0; font-size: 14px; }
+.teacher-class-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+.teacher-class-top a { min-height: 34px; padding: 6px 12px; font-size: 11px; text-decoration: none; display: inline-flex; gap: 6px; align-items: center; }
+.chip-done { background: #e1f1ea; color: #1f5a4a; }
+@media (max-width: 760px) { .hide-sm { display: none; } .marks-name { min-width: 120px; } .marks-save-area { width: 100%; } }

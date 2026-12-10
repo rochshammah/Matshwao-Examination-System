@@ -329,6 +329,8 @@ export async function getStudentHistory(
         and(
           eq(studentExamResultsTable.schoolId, schoolId),
           eq(studentExamResultsTable.studentId, studentId),
+          // A blank (NULL) mark is not a result; zero is.
+          isNotNull(studentExamResultsTable.marksAwarded),
           options.includeUnpublishedResults
             ? undefined
             : isNotNull(examinationsTable.resultsPublishedAt),
@@ -405,7 +407,7 @@ export async function getStudentHistory(
       academicYearName: result.academicYearName,
       subjectId: result.subjectId,
       subjectName: result.subjectName,
-      marksAwarded: Number(result.marksAwarded),
+      marksAwarded: Number(result.marksAwarded ?? 0),
       maximumMarks:
         result.configuration?.subjects.find(
           (subject) =>

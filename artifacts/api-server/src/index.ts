@@ -1,3 +1,4 @@
+import { installAuditProtection, pool } from "@workspace/db";
 import app from "./app";
 import { processExaminationLifecycle } from "./lib/examinationNotifications";
 import { logger } from "./lib/logger";
@@ -24,6 +25,14 @@ app.listen(port, (err) => {
 
   logger.info({ port }, "Server listening");
 });
+
+// Audit records are append-only: install (idempotently) the database triggers
+// that reject UPDATE/DELETE/TRUNCATE on audit tables.
+installAuditProtection(pool)
+  .then(() => logger.info("Audit record protection is active"))
+  .catch((err: unknown) => {
+    logger.error({ err }, "Could not install audit record protection");
+  });
 
 // Time-driven examination notifications (opening, approaching deadline,
 // closure). They are also generated lazily whenever examinations are read, and

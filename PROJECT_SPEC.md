@@ -11,7 +11,9 @@ Matshwao is a multi-school examination management system for Botswana schools. I
 
 - Phase 4 adds examination sessions with a teacher mark-entry window (Africa/Gaborone), class-level teacher allocations, deadline extension and reopening with audit, in-app examination notifications, a monitoring dashboard, and result publication control.
 
-Marks entry, analytics, and report generation remain future phases. Examination results already recorded in the database can be viewed in a student's history.
+- Phase 5 adds online marks entry with an explicit Save button, backend mark validation, version-based concurrency control, a teacher dashboard, a central calculation engine, an immutable per-mark audit trail, and database-level protection of audit records.
+
+Analytics and report generation remain future phases. Examination results already recorded in the database can be viewed in a student's history.
 
 ## Roles and access
 
@@ -50,3 +52,7 @@ The current Replit workspace uses a pnpm monorepo, React, TypeScript, Vite, Expr
 ## Examination management
 
 Examinations belong to an academic year and carry a mark-entry window: the period in which teachers may enter and edit marks. It is not the date students write. The phase is derived from the stored times and the server clock, so mark entry locks automatically at the closing time; the backend decides, not the frontend. Teachers are allocated per examination and per class and cover every subject in that class. Only a Super Teacher (or platform administrator) creates examinations, allocates teachers, extends or reopens the window (with a recorded reason), and publishes results. Result publication is independent of mark-entry locking, and there is no mark-submission or approval workflow.
+
+## Marks entry
+
+Only the teacher allocated to a class can enter marks for it, for every configured subject of that class, and only inside the examination's mark-entry window. A blank mark means not yet entered; zero is a real mark and is what a student who missed the examination receives. Marks are validated on the server (numeric, not negative, at most two decimals, not above the subject's configured maximum). Edits carry a version so simultaneous editing is reported as a conflict instead of silently overwriting. Every mark creation and change is recorded in an append-only audit trail. Marks entry requires an internet connection; there is no offline entry and no spreadsheet import.

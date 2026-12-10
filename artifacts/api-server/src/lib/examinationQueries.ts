@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import {
   academicYearsTable,
   classesTable,
@@ -137,7 +137,13 @@ async function buildViews(
           studentEnrollmentsTable,
           eq(studentExamResultsTable.enrollmentId, studentEnrollmentsTable.id),
         )
-        .where(inArray(studentExamResultsTable.examinationId, examIds))
+        .where(
+          and(
+            inArray(studentExamResultsTable.examinationId, examIds),
+            // Only entered marks count towards progress; blank (NULL) does not, zero does.
+            isNotNull(studentExamResultsTable.marksAwarded),
+          ),
+        )
         .groupBy(studentExamResultsTable.examinationId, studentEnrollmentsTable.classId),
     ]);
 

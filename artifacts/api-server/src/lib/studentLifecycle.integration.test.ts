@@ -28,6 +28,7 @@ import {
 } from "./studentMutations";
 import { findPossibleStudentMatches } from "./studentMatching";
 import { getStudentHistory, getStudentPage } from "./studentQueries";
+import { purgeAuditRecords } from "./auditTestSupport";
 
 if (process.env.NODE_ENV !== "development") {
   throw new Error("Student lifecycle integration tests require NODE_ENV=development.");
@@ -37,6 +38,7 @@ const schoolIds: string[] = [];
 const userIds: string[] = [];
 
 afterAll(async () => {
+  await purgeAuditRecords({ schoolIds, userIds });
   for (const schoolId of schoolIds) {
     await db
       .delete(studentExamResultsTable)
@@ -51,7 +53,6 @@ afterAll(async () => {
     await db
       .delete(studentNumberCountersTable)
       .where(eq(studentNumberCountersTable.schoolId, schoolId));
-    await db.delete(auditLogsTable).where(eq(auditLogsTable.schoolId, schoolId));
     await db.delete(examinationsTable).where(eq(examinationsTable.schoolId, schoolId));
     await db.delete(subjectsTable).where(eq(subjectsTable.schoolId, schoolId));
     await db
