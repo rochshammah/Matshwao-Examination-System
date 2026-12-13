@@ -24,6 +24,8 @@ tags:
     description: Student profiles, enrolments, transfers, and progression
   - name: examinations
     description: Examination sessions, mark-entry windows, teacher allocations, monitoring, and result publication
+  - name: analysis
+    description: Academic analysis, rankings, examination comparison, performance alerts and reporting definitions
   - name: marks
     description: Online marks entry, teacher dashboard and mark audit trail
   - name: notifications
@@ -1400,6 +1402,241 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+  /schools/{schoolId}/examinations/{examinationId}/analysis-scopes:
+    get:
+      operationId: listAnalysisScopes
+      tags: [analysis]
+      summary: The classes, standards, departments and school-wide scopes the signed-in user may analyse
+      description: Super Teachers see everything. Heads of department see their department; teachers see their allocated classes. Non-managers see nothing until the Super Teacher publishes the examination's results.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/ExaminationId"
+      responses:
+        "200":
+          description: Available scopes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalysisScopes" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /schools/{schoolId}/examinations/{examinationId}/analysis:
+    post:
+      operationId: getExaminationAnalysis
+      tags: [analysis]
+      summary: Subject, overall, gender and grade analysis for a class, standard, department or the whole school
+      description: A read-only query (POST because it takes a body). Every scope is computed by the same calculation engine.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/ExaminationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AnalysisRequest" }
+      responses:
+        "200":
+          description: Analysis report
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalysisReport" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /schools/{schoolId}/examinations/{examinationId}/rankings:
+    post:
+      operationId: getExaminationRankings
+      tags: [analysis]
+      summary: Overall (class or wider) ranking, or a subject ranking when subjectId is given
+      description: Competition ranking on percentages. Students whose result is incomplete are not ranked.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/ExaminationId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RankingRequest" }
+      responses:
+        "200":
+          description: Ranking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RankingResult" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /schools/{schoolId}/examinations/{examinationId}/performance-alerts:
+    get:
+      operationId: getPerformanceAlerts
+      tags: [analysis]
+      summary: Alerts raised by the school's configured thresholds (Super Teacher, head of department)
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/ExaminationId"
+      responses:
+        "200":
+          description: Alerts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PerformanceAlerts" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /schools/{schoolId}/analysis/comparisons:
+    post:
+      operationId: compareExaminations
+      tags: [analysis]
+      summary: Compare two examinations (for example across academic years)
+      description: Only subjects present in both are compared. Differences in maximum marks, CAPA settings, grade boundaries and participants are reported as warnings.
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ComparisonRequest" }
+      responses:
+        "200":
+          description: Comparison
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExaminationComparison" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /schools/{schoolId}/analysis-settings:
+    get:
+      operationId: getAnalysisSettings
+      tags: [analysis]
+      summary: AB, ABC and DEU grade-group definitions
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalysisSettings" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      operationId: saveAnalysisSettings
+      tags: [analysis]
+      summary: Change the AB, ABC and DEU definitions (Super Teacher)
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GradeGroups" }
+      responses:
+        "200":
+          description: Saved settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AnalysisSettings" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /schools/{schoolId}/alert-rules:
+    get:
+      operationId: listAlertRules
+      tags: [analysis]
+      summary: Performance alert thresholds (Super Teacher)
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+      responses:
+        "200":
+          description: Rules
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AlertRule" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      operationId: createAlertRule
+      tags: [analysis]
+      summary: Define a performance alert threshold (Super Teacher)
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertRuleInput" }
+      responses:
+        "201":
+          description: Created rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertRule" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /schools/{schoolId}/alert-rules/{ruleId}:
+    patch:
+      operationId: updateAlertRule
+      tags: [analysis]
+      summary: Change an alert threshold (Super Teacher)
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/RuleId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AlertRuleInput" }
+      responses:
+        "200":
+          description: Updated rule
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AlertRule" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      operationId: deleteAlertRule
+      tags: [analysis]
+      summary: Delete an alert threshold (Super Teacher)
+      security:
+        - clerkSession: []
+      parameters:
+        - $ref: "#/components/parameters/SchoolId"
+        - $ref: "#/components/parameters/RuleId"
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 components:
   parameters:
     SchoolId:
@@ -1409,6 +1646,11 @@ components:
       schema: { type: string, format: uuid }
     ExaminationId:
       name: examinationId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    RuleId:
+      name: ruleId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -2455,3 +2697,464 @@ components:
           type: array
           items: { $ref: "#/components/schemas/MarkAuditEntry" }
       required: [limit, entries]
+    AnalysisLevel:
+      type: string
+      enum: [class, standard, department, school]
+    AnalysisScope:
+      type: object
+      properties:
+        level: { $ref: "#/components/schemas/AnalysisLevel" }
+        id: { type: [string, "null"], format: uuid, description: The class, standard or department id; omitted for the whole school. }
+      required: [level]
+    AnalysisScopeOption:
+      type: object
+      properties:
+        level: { $ref: "#/components/schemas/AnalysisLevel" }
+        id: { type: [string, "null"], format: uuid }
+        label: { type: string }
+      required: [level, id, label]
+    AnalysisExaminationSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        academicYearName: { type: string }
+        status: { $ref: "#/components/schemas/ExaminationStatus" }
+        resultsPublished: { type: boolean }
+      required: [id, name, academicYearName, status, resultsPublished]
+    AnalysisSubjectOption:
+      type: object
+      properties:
+        subjectId: { type: string, format: uuid }
+        subjectName: { type: string }
+      required: [subjectId, subjectName]
+    AnalysisScopes:
+      type: object
+      properties:
+        examination: { $ref: "#/components/schemas/AnalysisExaminationSummary" }
+        available: { type: boolean }
+        message: { type: [string, "null"] }
+        scopes:
+          type: array
+          items: { $ref: "#/components/schemas/AnalysisScopeOption" }
+        subjects:
+          type: array
+          items: { $ref: "#/components/schemas/AnalysisSubjectOption" }
+      required: [examination, available, message, scopes, subjects]
+    AnalysisScopeSummary:
+      type: object
+      properties:
+        level: { $ref: "#/components/schemas/AnalysisLevel" }
+        id: { type: [string, "null"], format: uuid }
+        label: { type: string }
+        studentCount: { type: integer }
+        classCount: { type: integer }
+      required: [level, id, label, studentCount, classCount]
+    AnalysisRequest:
+      type: object
+      properties:
+        scope: { $ref: "#/components/schemas/AnalysisScope" }
+      required: [scope]
+    GradeCount:
+      type: object
+      properties:
+        grade: { type: string }
+        count: { type: integer }
+        percent: { type: [number, "null"] }
+      required: [grade, count, percent]
+    BandStat:
+      type: object
+      properties:
+        count: { type: integer }
+        percent: { type: [number, "null"], description: Percentage of ASSESSED students. }
+      required: [count, percent]
+    Extreme:
+      type: object
+      properties:
+        marks: { type: number }
+        maximumMarks: { type: number }
+        percentage: { type: number }
+      required: [marks, maximumMarks, percentage]
+    GroupStats:
+      type: object
+      properties:
+        expected: { type: integer }
+        assessed: { type: integer, description: Entered marks including genuine zeros; the denominator for every percentage. }
+        enteredZero: { type: integer }
+        pending: { type: integer, description: Blank marks. Not zero and not in any denominator. }
+        totalObtained: { type: number }
+        totalPossible: { type: number }
+        averagePercentage: { type: [number, "null"] }
+        meanStudentPercentage: { type: [number, "null"] }
+        highest: { oneOf: [{ $ref: "#/components/schemas/Extreme" }, { type: "null" }] }
+        lowest: { oneOf: [{ $ref: "#/components/schemas/Extreme" }, { type: "null" }] }
+        gradeDistribution:
+          type: array
+          items: { $ref: "#/components/schemas/GradeCount" }
+        ab: { $ref: "#/components/schemas/BandStat" }
+        abc: { $ref: "#/components/schemas/BandStat" }
+        deu: { $ref: "#/components/schemas/BandStat" }
+      required: [expected, assessed, enteredZero, pending, totalObtained, totalPossible, averagePercentage, meanStudentPercentage, highest, lowest, gradeDistribution, ab, abc, deu]
+    GenderBreakdown:
+      type: object
+      properties:
+        combined: { $ref: "#/components/schemas/GroupStats" }
+        boys: { $ref: "#/components/schemas/GroupStats" }
+        girls: { $ref: "#/components/schemas/GroupStats" }
+        otherCount: { type: integer, description: Students of another or unspecified gender (included in combined only). }
+      required: [combined, boys, girls, otherCount]
+    SubjectAnalysis:
+      type: object
+      properties:
+        subjectId: { type: string, format: uuid }
+        subjectName: { type: string }
+        isCapa: { type: boolean }
+        includeInOverall: { type: boolean }
+        maximumMarks:
+          type: array
+          items: { type: number }
+        mixedMaximums: { type: boolean }
+        stats: { $ref: "#/components/schemas/GenderBreakdown" }
+      required: [subjectId, subjectName, isCapa, includeInOverall, maximumMarks, mixedMaximums, stats]
+    Completion:
+      type: object
+      properties:
+        students: { type: integer }
+        complete: { type: integer }
+        incomplete: { type: integer }
+        notStarted: { type: integer }
+      required: [students, complete, incomplete, notStarted]
+    OverallAnalysis:
+      type: object
+      properties:
+        includingCapa: { $ref: "#/components/schemas/GenderBreakdown" }
+        excludingCapa: { $ref: "#/components/schemas/GenderBreakdown" }
+        completionIncludingCapa: { $ref: "#/components/schemas/Completion" }
+        completionExcludingCapa: { $ref: "#/components/schemas/Completion" }
+      required: [includingCapa, excludingCapa, completionIncludingCapa, completionExcludingCapa]
+    MarkCounts:
+      type: object
+      properties:
+        expected: { type: integer }
+        entered: { type: integer, description: Entered marks, including zeros. }
+        enteredZero: { type: integer }
+        pending: { type: integer }
+      required: [expected, entered, enteredZero, pending]
+    ClassAnalysis:
+      type: object
+      properties:
+        classId: { type: string, format: uuid }
+        label: { type: string }
+        standardNumber: { type: integer }
+        students: { type: integer }
+        overallIncludingCapa: { $ref: "#/components/schemas/GroupStats" }
+        overallExcludingCapa: { $ref: "#/components/schemas/GroupStats" }
+        completionIncludingCapa: { $ref: "#/components/schemas/Completion" }
+      required: [classId, label, standardNumber, students, overallIncludingCapa, overallExcludingCapa, completionIncludingCapa]
+    GradeBoundaryRef:
+      type: object
+      properties:
+        grade: { type: string }
+        minimumPercent: { type: number }
+      required: [grade, minimumPercent]
+    AnalysisDefinitions:
+      type: object
+      properties:
+        ab:
+          type: array
+          items: { type: string }
+        abc:
+          type: array
+          items: { type: string }
+        deu:
+          type: array
+          items: { type: string }
+        isDefault: { type: boolean }
+        gradeBoundaries:
+          type: array
+          description: The examination's own saved grade boundaries.
+          items: { $ref: "#/components/schemas/GradeBoundaryRef" }
+        departmentMapping: { type: string, enum: [snapshot, current] }
+      required: [ab, abc, deu, isDefault, gradeBoundaries, departmentMapping]
+    AnalysisReport:
+      type: object
+      properties:
+        examination: { $ref: "#/components/schemas/AnalysisExaminationSummary" }
+        scope: { $ref: "#/components/schemas/AnalysisScopeSummary" }
+        definitions: { $ref: "#/components/schemas/AnalysisDefinitions" }
+        markCounts: { $ref: "#/components/schemas/MarkCounts" }
+        subjects:
+          type: array
+          items: { $ref: "#/components/schemas/SubjectAnalysis" }
+        overall: { $ref: "#/components/schemas/OverallAnalysis" }
+        classes:
+          type: array
+          items: { $ref: "#/components/schemas/ClassAnalysis" }
+      required: [examination, scope, definitions, markCounts, subjects, overall, classes]
+    RankingRequest:
+      type: object
+      properties:
+        scope: { $ref: "#/components/schemas/AnalysisScope" }
+        subjectId: { type: [string, "null"], format: uuid, description: When set, ranks that subject instead of the overall result. }
+      required: [scope]
+    OverallBrief:
+      type: object
+      properties:
+        totalObtained: { type: number }
+        totalPossible: { type: number }
+        percentage: { type: [number, "null"], description: Final percentage; null until every counted subject is entered. }
+        provisionalPercentage: { type: [number, "null"], description: Percentage over the marks entered so far. Never final. }
+        grade: { type: [string, "null"] }
+        complete: { type: boolean }
+        pendingSubjects: { type: integer }
+      required: [totalObtained, totalPossible, percentage, provisionalPercentage, grade, complete, pendingSubjects]
+    RankingRow:
+      type: object
+      properties:
+        rank: { type: [integer, "null"], description: Competition rank within the selected scope; null when not rankable. }
+        rankExcludingCapa: { type: [integer, "null"] }
+        classRank: { type: [integer, "null"] }
+        studentId: { type: string, format: uuid }
+        studentNumber: { type: string }
+        fullName: { type: string }
+        gender: { type: string }
+        classId: { type: string, format: uuid }
+        classLabel: { type: string }
+        overallIncludingCapa: { oneOf: [{ $ref: "#/components/schemas/OverallBrief" }, { type: "null" }] }
+        overallExcludingCapa: { oneOf: [{ $ref: "#/components/schemas/OverallBrief" }, { type: "null" }] }
+        subjectMarks: { type: [number, "null"] }
+        subjectMaximum: { type: [number, "null"] }
+        subjectPercentage: { type: [number, "null"] }
+        subjectGrade: { type: [string, "null"] }
+      required: [rank, rankExcludingCapa, classRank, studentId, studentNumber, fullName, gender, classId, classLabel, overallIncludingCapa, overallExcludingCapa, subjectMarks, subjectMaximum, subjectPercentage, subjectGrade]
+    RankingResult:
+      type: object
+      properties:
+        kind: { type: string, enum: [overall, subject] }
+        examination: { $ref: "#/components/schemas/AnalysisExaminationSummary" }
+        scope: { $ref: "#/components/schemas/AnalysisScopeSummary" }
+        subject: { oneOf: [{ $ref: "#/components/schemas/AnalysisSubjectOption" }, { type: "null" }] }
+        rankedCount: { type: integer }
+        unrankedCount: { type: integer }
+        rows:
+          type: array
+          items: { $ref: "#/components/schemas/RankingRow" }
+      required: [kind, examination, scope, subject, rankedCount, unrankedCount, rows]
+    AlertMetric:
+      type: string
+      enum: [subject_average, subject_ab_percent, subject_abc_percent, subject_deu_percent, overall_average, overall_average_excluding_capa]
+    AlertRuleInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        metric: { $ref: "#/components/schemas/AlertMetric" }
+        direction: { type: string, enum: [below, above] }
+        threshold: { type: number, minimum: 0, maximum: 100 }
+        level: { $ref: "#/components/schemas/AnalysisLevel" }
+        subjectId: { type: [string, "null"], format: uuid }
+        minimumAssessed: { type: integer, minimum: 1 }
+        severity: { type: string, enum: [warning, critical] }
+        isActive: { type: boolean }
+      required: [name, metric, direction, threshold, level, minimumAssessed, severity, isActive]
+    AlertRule:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        metric: { $ref: "#/components/schemas/AlertMetric" }
+        direction: { type: string, enum: [below, above] }
+        threshold: { type: number }
+        level: { $ref: "#/components/schemas/AnalysisLevel" }
+        subjectId: { type: [string, "null"], format: uuid }
+        minimumAssessed: { type: integer }
+        severity: { type: string, enum: [warning, critical] }
+        isActive: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+      required: [id, name, metric, direction, threshold, level, subjectId, minimumAssessed, severity, isActive, createdAt, updatedAt]
+    PerformanceAlert:
+      type: object
+      properties:
+        ruleId: { type: string, format: uuid }
+        ruleName: { type: string }
+        severity: { type: string, enum: [warning, critical] }
+        metric: { $ref: "#/components/schemas/AlertMetric" }
+        direction: { type: string, enum: [below, above] }
+        threshold: { type: number }
+        level: { $ref: "#/components/schemas/AnalysisLevel" }
+        targetId: { type: [string, "null"], format: uuid }
+        targetLabel: { type: string }
+        subjectId: { type: [string, "null"], format: uuid }
+        subjectName: { type: [string, "null"] }
+        value: { type: number }
+        assessed: { type: integer }
+      required: [ruleId, ruleName, severity, metric, direction, threshold, level, targetId, targetLabel, subjectId, subjectName, value, assessed]
+    PerformanceAlerts:
+      type: object
+      properties:
+        examination: { $ref: "#/components/schemas/AnalysisExaminationSummary" }
+        rulesEvaluated: { type: integer }
+        generatedAt: { type: string, format: date-time }
+        alerts:
+          type: array
+          items: { $ref: "#/components/schemas/PerformanceAlert" }
+      required: [examination, rulesEvaluated, generatedAt, alerts]
+    GradeGroups:
+      type: object
+      properties:
+        ab:
+          type: array
+          minItems: 1
+          items: { type: string }
+        abc:
+          type: array
+          minItems: 1
+          items: { type: string }
+        deu:
+          type: array
+          minItems: 1
+          items: { type: string }
+      required: [ab, abc, deu]
+    AnalysisSettings:
+      type: object
+      properties:
+        ab:
+          type: array
+          items: { type: string }
+        abc:
+          type: array
+          items: { type: string }
+        deu:
+          type: array
+          items: { type: string }
+        isDefault: { type: boolean }
+      required: [ab, abc, deu, isDefault]
+    ComparisonRequest:
+      type: object
+      properties:
+        baseExaminationId: { type: string, format: uuid }
+        otherExaminationId: { type: string, format: uuid }
+        scope: { $ref: "#/components/schemas/AnalysisScope" }
+      required: [baseExaminationId, otherExaminationId, scope]
+    Delta:
+      type: object
+      properties:
+        base: { type: [number, "null"] }
+        other: { type: [number, "null"] }
+        change: { type: [number, "null"], description: other minus base, in percentage points. }
+      required: [base, other, change]
+    AssessedPair:
+      type: object
+      properties:
+        base: { type: integer }
+        other: { type: integer }
+      required: [base, other]
+    SubjectComparison:
+      type: object
+      properties:
+        subjectId: { type: string, format: uuid }
+        subjectName: { type: string }
+        baseMaximums:
+          type: array
+          items: { type: number }
+        otherMaximums:
+          type: array
+          items: { type: number }
+        maximumsDiffer: { type: boolean }
+        capaDiffers: { type: boolean }
+        includeInOverallDiffers: { type: boolean }
+        baseAssessed: { type: integer }
+        otherAssessed: { type: integer }
+        average: { $ref: "#/components/schemas/Delta" }
+        abPercent: { $ref: "#/components/schemas/Delta" }
+        abcPercent: { $ref: "#/components/schemas/Delta" }
+        deuPercent: { $ref: "#/components/schemas/Delta" }
+        boysAverage: { $ref: "#/components/schemas/Delta" }
+        girlsAverage: { $ref: "#/components/schemas/Delta" }
+        boysAssessed: { $ref: "#/components/schemas/AssessedPair" }
+        girlsAssessed: { $ref: "#/components/schemas/AssessedPair" }
+      required: [subjectId, subjectName, baseMaximums, otherMaximums, maximumsDiffer, capaDiffers, includeInOverallDiffers, baseAssessed, otherAssessed, average, abPercent, abcPercent, deuPercent, boysAverage, girlsAverage, boysAssessed, girlsAssessed]
+    ComparisonOverall:
+      type: object
+      properties:
+        includingCapa: { $ref: "#/components/schemas/Delta" }
+        excludingCapa: { $ref: "#/components/schemas/Delta" }
+        boysIncludingCapa: { $ref: "#/components/schemas/Delta" }
+        girlsIncludingCapa: { $ref: "#/components/schemas/Delta" }
+        boysExcludingCapa: { $ref: "#/components/schemas/Delta" }
+        girlsExcludingCapa: { $ref: "#/components/schemas/Delta" }
+      required: [includingCapa, excludingCapa, boysIncludingCapa, girlsIncludingCapa, boysExcludingCapa, girlsExcludingCapa]
+    GradeComparison:
+      type: object
+      properties:
+        grade: { type: string }
+        baseCount: { type: integer }
+        otherCount: { type: integer }
+        basePercent: { type: [number, "null"] }
+        otherPercent: { type: [number, "null"] }
+      required: [grade, baseCount, otherCount, basePercent, otherPercent]
+    ClassComparison:
+      type: object
+      properties:
+        classId: { type: string, format: uuid }
+        label: { type: string }
+        baseStudents: { type: integer }
+        otherStudents: { type: integer }
+        including: { $ref: "#/components/schemas/Delta" }
+        excluding: { $ref: "#/components/schemas/Delta" }
+      required: [classId, label, baseStudents, otherStudents, including, excluding]
+    ComparisonParticipation:
+      type: object
+      properties:
+        baseStudents: { type: integer }
+        otherStudents: { type: integer }
+        baseOverallAssessed: { type: integer }
+        otherOverallAssessed: { type: integer }
+      required: [baseStudents, otherStudents, baseOverallAssessed, otherOverallAssessed]
+    ComparisonExaminationRef:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        academicYearName: { type: string }
+        status: { $ref: "#/components/schemas/ExaminationStatus" }
+        resultsPublished: { type: boolean }
+        classCount: { type: integer }
+      required: [id, name, academicYearName, status, resultsPublished, classCount]
+    ExaminationComparison:
+      type: object
+      properties:
+        base: { $ref: "#/components/schemas/ComparisonExaminationRef" }
+        other: { $ref: "#/components/schemas/ComparisonExaminationRef" }
+        scope: { $ref: "#/components/schemas/AnalysisScopeSummary" }
+        definitions:
+          type: object
+          properties:
+            ab: { type: array, items: { type: string } }
+            abc: { type: array, items: { type: string } }
+            deu: { type: array, items: { type: string } }
+            isDefault: { type: boolean }
+          required: [ab, abc, deu, isDefault]
+        gradeScalesMatch: { type: boolean }
+        overallComparable: { type: boolean }
+        warnings:
+          type: array
+          items: { type: string }
+        subjects:
+          type: array
+          items: { $ref: "#/components/schemas/SubjectComparison" }
+        onlyInBase:
+          type: array
+          items: { type: string }
+        onlyInOther:
+          type: array
+          items: { type: string }
+        overall: { $ref: "#/components/schemas/ComparisonOverall" }
+        gradeDistribution:
+          type: array
+          items: { $ref: "#/components/schemas/GradeComparison" }
+        classes:
+          type: array
+          items: { $ref: "#/components/schemas/ClassComparison" }
+        participation: { $ref: "#/components/schemas/ComparisonParticipation" }
+      required: [base, other, scope, definitions, gradeScalesMatch, overallComparable, warnings, subjects, onlyInBase, onlyInOther, overall, gradeDistribution, classes, participation]

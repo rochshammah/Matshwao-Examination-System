@@ -2868,3 +2868,976 @@ export const GetMarkAuditTrailResponse = zod.object({
 })
 
 
+/**
+ * Super Teachers see everything. Heads of department see their department; teachers see their allocated classes. Non-managers see nothing until the Super Teacher publishes the examination's results.
+ * @summary The classes, standards, departments and school-wide scopes the signed-in user may analyse
+ */
+export const ListAnalysisScopesParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const ListAnalysisScopesResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "academicYearName": zod.string(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "resultsPublished": zod.boolean()
+}),
+  "available": zod.boolean(),
+  "message": zod.string().nullable(),
+  "scopes": zod.array(zod.object({
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "id": zod.string().uuid().nullable(),
+  "label": zod.string()
+})),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string()
+}))
+})
+
+
+/**
+ * A read-only query (POST because it takes a body). Every scope is computed by the same calculation engine.
+ * @summary Subject, overall, gender and grade analysis for a class, standard, department or the whole school
+ */
+export const GetExaminationAnalysisParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const GetExaminationAnalysisBody = zod.object({
+  "scope": zod.object({
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "id": zod.string().uuid().nullish().describe('The class')
+})
+})
+
+export const GetExaminationAnalysisResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "academicYearName": zod.string(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "resultsPublished": zod.boolean()
+}),
+  "scope": zod.object({
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "id": zod.string().uuid().nullable(),
+  "label": zod.string(),
+  "studentCount": zod.number().int(),
+  "classCount": zod.number().int()
+}),
+  "definitions": zod.object({
+  "ab": zod.array(zod.string()),
+  "abc": zod.array(zod.string()),
+  "deu": zod.array(zod.string()),
+  "isDefault": zod.boolean(),
+  "gradeBoundaries": zod.array(zod.object({
+  "grade": zod.string(),
+  "minimumPercent": zod.number()
+})).describe('The examination\'s own saved grade boundaries.'),
+  "departmentMapping": zod.enum(['snapshot', 'current'])
+}),
+  "markCounts": zod.object({
+  "expected": zod.number().int(),
+  "entered": zod.number().int().describe('Entered marks'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int()
+}),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "isCapa": zod.boolean(),
+  "includeInOverall": zod.boolean(),
+  "maximumMarks": zod.array(zod.number()),
+  "mixedMaximums": zod.boolean(),
+  "stats": zod.object({
+  "combined": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "boys": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "girls": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "otherCount": zod.number().int().describe('Students of another or unspecified gender (included in combined only).')
+})
+})),
+  "overall": zod.object({
+  "includingCapa": zod.object({
+  "combined": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "boys": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "girls": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "otherCount": zod.number().int().describe('Students of another or unspecified gender (included in combined only).')
+}),
+  "excludingCapa": zod.object({
+  "combined": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "boys": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "girls": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "otherCount": zod.number().int().describe('Students of another or unspecified gender (included in combined only).')
+}),
+  "completionIncludingCapa": zod.object({
+  "students": zod.number().int(),
+  "complete": zod.number().int(),
+  "incomplete": zod.number().int(),
+  "notStarted": zod.number().int()
+}),
+  "completionExcludingCapa": zod.object({
+  "students": zod.number().int(),
+  "complete": zod.number().int(),
+  "incomplete": zod.number().int(),
+  "notStarted": zod.number().int()
+})
+}),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "label": zod.string(),
+  "standardNumber": zod.number().int(),
+  "students": zod.number().int(),
+  "overallIncludingCapa": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "overallExcludingCapa": zod.object({
+  "expected": zod.number().int(),
+  "assessed": zod.number().int().describe('Entered marks including genuine zeros; the denominator for every percentage.'),
+  "enteredZero": zod.number().int(),
+  "pending": zod.number().int().describe('Blank marks. Not zero and not in any denominator.'),
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "averagePercentage": zod.number().nullable(),
+  "meanStudentPercentage": zod.number().nullable(),
+  "highest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "lowest": zod.union([zod.object({
+  "marks": zod.number(),
+  "maximumMarks": zod.number(),
+  "percentage": zod.number()
+}),zod.null()]),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "count": zod.number().int(),
+  "percent": zod.number().nullable()
+})),
+  "ab": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "abc": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+}),
+  "deu": zod.object({
+  "count": zod.number().int(),
+  "percent": zod.number().nullable().describe('Percentage of ASSESSED students.')
+})
+}),
+  "completionIncludingCapa": zod.object({
+  "students": zod.number().int(),
+  "complete": zod.number().int(),
+  "incomplete": zod.number().int(),
+  "notStarted": zod.number().int()
+})
+}))
+})
+
+
+/**
+ * Competition ranking on percentages. Students whose result is incomplete are not ranked.
+ * @summary Overall (class or wider) ranking, or a subject ranking when subjectId is given
+ */
+export const GetExaminationRankingsParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const GetExaminationRankingsBody = zod.object({
+  "scope": zod.object({
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "id": zod.string().uuid().nullish().describe('The class')
+}),
+  "subjectId": zod.string().uuid().nullish().describe('When set')
+})
+
+export const GetExaminationRankingsResponse = zod.object({
+  "kind": zod.enum(['overall', 'subject']),
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "academicYearName": zod.string(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "resultsPublished": zod.boolean()
+}),
+  "scope": zod.object({
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "id": zod.string().uuid().nullable(),
+  "label": zod.string(),
+  "studentCount": zod.number().int(),
+  "classCount": zod.number().int()
+}),
+  "subject": zod.union([zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string()
+}),zod.null()]),
+  "rankedCount": zod.number().int(),
+  "unrankedCount": zod.number().int(),
+  "rows": zod.array(zod.object({
+  "rank": zod.number().int().nullable().describe('Competition rank within the selected scope; null when not rankable.'),
+  "rankExcludingCapa": zod.number().int().nullable(),
+  "classRank": zod.number().int().nullable(),
+  "studentId": zod.string().uuid(),
+  "studentNumber": zod.string(),
+  "fullName": zod.string(),
+  "gender": zod.string(),
+  "classId": zod.string().uuid(),
+  "classLabel": zod.string(),
+  "overallIncludingCapa": zod.union([zod.object({
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "percentage": zod.number().nullable().describe('Final percentage; null until every counted subject is entered.'),
+  "provisionalPercentage": zod.number().nullable().describe('Percentage over the marks entered so far. Never final.'),
+  "grade": zod.string().nullable(),
+  "complete": zod.boolean(),
+  "pendingSubjects": zod.number().int()
+}),zod.null()]),
+  "overallExcludingCapa": zod.union([zod.object({
+  "totalObtained": zod.number(),
+  "totalPossible": zod.number(),
+  "percentage": zod.number().nullable().describe('Final percentage; null until every counted subject is entered.'),
+  "provisionalPercentage": zod.number().nullable().describe('Percentage over the marks entered so far. Never final.'),
+  "grade": zod.string().nullable(),
+  "complete": zod.boolean(),
+  "pendingSubjects": zod.number().int()
+}),zod.null()]),
+  "subjectMarks": zod.number().nullable(),
+  "subjectMaximum": zod.number().nullable(),
+  "subjectPercentage": zod.number().nullable(),
+  "subjectGrade": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Alerts raised by the school's configured thresholds (Super Teacher, head of department)
+ */
+export const GetPerformanceAlertsParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "examinationId": zod.coerce.string().uuid()
+})
+
+export const GetPerformanceAlertsResponse = zod.object({
+  "examination": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "academicYearName": zod.string(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "resultsPublished": zod.boolean()
+}),
+  "rulesEvaluated": zod.number().int(),
+  "generatedAt": zod.coerce.date(),
+  "alerts": zod.array(zod.object({
+  "ruleId": zod.string().uuid(),
+  "ruleName": zod.string(),
+  "severity": zod.enum(['warning', 'critical']),
+  "metric": zod.enum(['subject_average', 'subject_ab_percent', 'subject_abc_percent', 'subject_deu_percent', 'overall_average', 'overall_average_excluding_capa']),
+  "direction": zod.enum(['below', 'above']),
+  "threshold": zod.number(),
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "targetId": zod.string().uuid().nullable(),
+  "targetLabel": zod.string(),
+  "subjectId": zod.string().uuid().nullable(),
+  "subjectName": zod.string().nullable(),
+  "value": zod.number(),
+  "assessed": zod.number().int()
+}))
+})
+
+
+/**
+ * Only subjects present in both are compared. Differences in maximum marks, CAPA settings, grade boundaries and participants are reported as warnings.
+ * @summary Compare two examinations (for example across academic years)
+ */
+export const CompareExaminationsParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const CompareExaminationsBody = zod.object({
+  "baseExaminationId": zod.string().uuid(),
+  "otherExaminationId": zod.string().uuid(),
+  "scope": zod.object({
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "id": zod.string().uuid().nullish().describe('The class')
+})
+})
+
+export const CompareExaminationsResponse = zod.object({
+  "base": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "academicYearName": zod.string(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "resultsPublished": zod.boolean(),
+  "classCount": zod.number().int()
+}),
+  "other": zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "academicYearName": zod.string(),
+  "status": zod.enum(['draft', 'active', 'archived']),
+  "resultsPublished": zod.boolean(),
+  "classCount": zod.number().int()
+}),
+  "scope": zod.object({
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "id": zod.string().uuid().nullable(),
+  "label": zod.string(),
+  "studentCount": zod.number().int(),
+  "classCount": zod.number().int()
+}),
+  "definitions": zod.object({
+  "ab": zod.array(zod.string()),
+  "abc": zod.array(zod.string()),
+  "deu": zod.array(zod.string()),
+  "isDefault": zod.boolean()
+}),
+  "gradeScalesMatch": zod.boolean(),
+  "overallComparable": zod.boolean(),
+  "warnings": zod.array(zod.string()),
+  "subjects": zod.array(zod.object({
+  "subjectId": zod.string().uuid(),
+  "subjectName": zod.string(),
+  "baseMaximums": zod.array(zod.number()),
+  "otherMaximums": zod.array(zod.number()),
+  "maximumsDiffer": zod.boolean(),
+  "capaDiffers": zod.boolean(),
+  "includeInOverallDiffers": zod.boolean(),
+  "baseAssessed": zod.number().int(),
+  "otherAssessed": zod.number().int(),
+  "average": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "abPercent": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "abcPercent": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "deuPercent": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "boysAverage": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "girlsAverage": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "boysAssessed": zod.object({
+  "base": zod.number().int(),
+  "other": zod.number().int()
+}),
+  "girlsAssessed": zod.object({
+  "base": zod.number().int(),
+  "other": zod.number().int()
+})
+})),
+  "onlyInBase": zod.array(zod.string()),
+  "onlyInOther": zod.array(zod.string()),
+  "overall": zod.object({
+  "includingCapa": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "excludingCapa": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "boysIncludingCapa": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "girlsIncludingCapa": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "boysExcludingCapa": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "girlsExcludingCapa": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+})
+}),
+  "gradeDistribution": zod.array(zod.object({
+  "grade": zod.string(),
+  "baseCount": zod.number().int(),
+  "otherCount": zod.number().int(),
+  "basePercent": zod.number().nullable(),
+  "otherPercent": zod.number().nullable()
+})),
+  "classes": zod.array(zod.object({
+  "classId": zod.string().uuid(),
+  "label": zod.string(),
+  "baseStudents": zod.number().int(),
+  "otherStudents": zod.number().int(),
+  "including": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+}),
+  "excluding": zod.object({
+  "base": zod.number().nullable(),
+  "other": zod.number().nullable(),
+  "change": zod.number().nullable().describe('other minus base')
+})
+})),
+  "participation": zod.object({
+  "baseStudents": zod.number().int(),
+  "otherStudents": zod.number().int(),
+  "baseOverallAssessed": zod.number().int(),
+  "otherOverallAssessed": zod.number().int()
+})
+})
+
+
+/**
+ * @summary AB, ABC and DEU grade-group definitions
+ */
+export const GetAnalysisSettingsParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const GetAnalysisSettingsResponse = zod.object({
+  "ab": zod.array(zod.string()),
+  "abc": zod.array(zod.string()),
+  "deu": zod.array(zod.string()),
+  "isDefault": zod.boolean()
+})
+
+
+/**
+ * @summary Change the AB, ABC and DEU definitions (Super Teacher)
+ */
+export const SaveAnalysisSettingsParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+
+
+
+
+
+export const SaveAnalysisSettingsBody = zod.object({
+  "ab": zod.array(zod.string()).min(1),
+  "abc": zod.array(zod.string()).min(1),
+  "deu": zod.array(zod.string()).min(1)
+})
+
+export const SaveAnalysisSettingsResponse = zod.object({
+  "ab": zod.array(zod.string()),
+  "abc": zod.array(zod.string()),
+  "deu": zod.array(zod.string()),
+  "isDefault": zod.boolean()
+})
+
+
+/**
+ * @summary Performance alert thresholds (Super Teacher)
+ */
+export const ListAlertRulesParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const ListAlertRulesResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "metric": zod.enum(['subject_average', 'subject_ab_percent', 'subject_abc_percent', 'subject_deu_percent', 'overall_average', 'overall_average_excluding_capa']),
+  "direction": zod.enum(['below', 'above']),
+  "threshold": zod.number(),
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "subjectId": zod.string().uuid().nullable(),
+  "minimumAssessed": zod.number().int(),
+  "severity": zod.enum(['warning', 'critical']),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+export const ListAlertRulesResponse = zod.array(ListAlertRulesResponseItem)
+
+
+/**
+ * @summary Define a performance alert threshold (Super Teacher)
+ */
+export const CreateAlertRuleParams = zod.object({
+  "schoolId": zod.coerce.string().uuid()
+})
+
+export const createAlertRuleBodyNameMin = 2;
+export const createAlertRuleBodyNameMax = 120;
+
+export const createAlertRuleBodyThresholdMin = 0;
+export const createAlertRuleBodyThresholdMax = 100;
+
+
+
+
+export const CreateAlertRuleBody = zod.object({
+  "name": zod.string().min(createAlertRuleBodyNameMin).max(createAlertRuleBodyNameMax),
+  "metric": zod.enum(['subject_average', 'subject_ab_percent', 'subject_abc_percent', 'subject_deu_percent', 'overall_average', 'overall_average_excluding_capa']),
+  "direction": zod.enum(['below', 'above']),
+  "threshold": zod.number().min(createAlertRuleBodyThresholdMin).max(createAlertRuleBodyThresholdMax),
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "subjectId": zod.string().uuid().nullish(),
+  "minimumAssessed": zod.number().int().min(1),
+  "severity": zod.enum(['warning', 'critical']),
+  "isActive": zod.boolean()
+})
+
+export const CreateAlertRuleResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "metric": zod.enum(['subject_average', 'subject_ab_percent', 'subject_abc_percent', 'subject_deu_percent', 'overall_average', 'overall_average_excluding_capa']),
+  "direction": zod.enum(['below', 'above']),
+  "threshold": zod.number(),
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "subjectId": zod.string().uuid().nullable(),
+  "minimumAssessed": zod.number().int(),
+  "severity": zod.enum(['warning', 'critical']),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Change an alert threshold (Super Teacher)
+ */
+export const UpdateAlertRuleParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "ruleId": zod.coerce.string().uuid()
+})
+
+export const updateAlertRuleBodyNameMin = 2;
+export const updateAlertRuleBodyNameMax = 120;
+
+export const updateAlertRuleBodyThresholdMin = 0;
+export const updateAlertRuleBodyThresholdMax = 100;
+
+
+
+
+export const UpdateAlertRuleBody = zod.object({
+  "name": zod.string().min(updateAlertRuleBodyNameMin).max(updateAlertRuleBodyNameMax),
+  "metric": zod.enum(['subject_average', 'subject_ab_percent', 'subject_abc_percent', 'subject_deu_percent', 'overall_average', 'overall_average_excluding_capa']),
+  "direction": zod.enum(['below', 'above']),
+  "threshold": zod.number().min(updateAlertRuleBodyThresholdMin).max(updateAlertRuleBodyThresholdMax),
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "subjectId": zod.string().uuid().nullish(),
+  "minimumAssessed": zod.number().int().min(1),
+  "severity": zod.enum(['warning', 'critical']),
+  "isActive": zod.boolean()
+})
+
+export const UpdateAlertRuleResponse = zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "metric": zod.enum(['subject_average', 'subject_ab_percent', 'subject_abc_percent', 'subject_deu_percent', 'overall_average', 'overall_average_excluding_capa']),
+  "direction": zod.enum(['below', 'above']),
+  "threshold": zod.number(),
+  "level": zod.enum(['class', 'standard', 'department', 'school']),
+  "subjectId": zod.string().uuid().nullable(),
+  "minimumAssessed": zod.number().int(),
+  "severity": zod.enum(['warning', 'critical']),
+  "isActive": zod.boolean(),
+  "createdAt": zod.coerce.date(),
+  "updatedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Delete an alert threshold (Super Teacher)
+ */
+export const DeleteAlertRuleParams = zod.object({
+  "schoolId": zod.coerce.string().uuid(),
+  "ruleId": zod.coerce.string().uuid()
+})
+
+export const DeleteAlertRuleResponse = zod.void()
+
+

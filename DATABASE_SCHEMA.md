@@ -181,6 +181,21 @@ Matshwao uses PostgreSQL and Drizzle ORM. UUIDs are primary keys. Timestamps are
 - Maintenance and automated test clean-up use `withAuditMaintenance`, which sets `app.audit_maintenance = 'on'` for one transaction.
 - Consequence: schools, users and examinations that have audit records cannot be deleted, which is intended.
 
+## Academic analysis (Phase 6)
+
+### `school_analysis_settings`
+
+- One row per school (unique `school_id`): JSONB `grade_groups` with the grades in the AB, ABC and DEU bands, `updated_by_user_id`, `updated_at`. A school with no row uses the initial definitions (A,B / A,B,C / D,E,U), which live in code, not in data.
+
+### `performance_alert_rules`
+
+- `name`, `metric` (`subject_average`, `subject_ab_percent`, `subject_abc_percent`, `subject_deu_percent`, `overall_average`, `overall_average_excluding_capa`), `direction` (`below`, `above`), `threshold` (percentage), `level` (`class`, `standard`, `department`, `school`), optional `subject_id`, `minimum_assessed`, `severity`, `is_active`. No rules are seeded.
+
+### Examination configuration snapshot (extended)
+
+- `examination_configuration_snapshots.configuration` gains an optional `standardDepartments` list (standard to department at creation). It is written for new examinations only; older snapshots lack it and department analysis for them falls back to the current setup, which the report states.
+- No analysis results are stored. Everything is calculated from the snapshot and the stored marks, so there is nothing to go stale.
+
 ## Authentication sessions
 
 Clerk owns password storage, email verification, reset flows, and browser sessions. Matshwao does not store passwords or duplicate Clerk sessions in PostgreSQL.

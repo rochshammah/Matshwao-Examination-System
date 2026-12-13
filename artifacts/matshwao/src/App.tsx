@@ -15,7 +15,7 @@ import {
   Activity, ArrowRight, Bell, BookOpenCheck, Check, ChevronDown,
   ChevronRight, CircleHelp, Clock3, DoorOpen, Eye, Filter, GraduationCap,
   LayoutDashboard, LoaderCircle, LockKeyhole, Mail, Menu, Moon, Plus, Search, School as SchoolIcon,
-  ShieldCheck, Sun, Users, X, UserRoundPlus, Building2, RefreshCw, CalendarClock,
+  ShieldCheck, Sun, Users, X, UserRoundPlus, Building2, RefreshCw, CalendarClock, BarChart3,
 } from 'lucide-react';
 import { Link, Redirect, Route, Switch, Router as WouterRouter, useLocation } from 'wouter';
 import AcademicSetupPage from './pages/AcademicSetupPage';
@@ -23,6 +23,8 @@ import StudentsPage from './pages/StudentsPage';
 import PromotionsPage from './pages/PromotionsPage';
 import ExaminationsPage from './pages/ExaminationsPage';
 import MarksEntryPage from './pages/MarksEntryPage';
+import AnalysisPage from './pages/AnalysisPage';
+import ExaminationComparisonPage from './pages/ExaminationComparisonPage';
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 20_000, retry: 1, refetchOnWindowFocus: false } },
@@ -169,6 +171,7 @@ function AppShell({ children }: { children: ReactNode }) {
     { path: '/students', title: 'Students', icon: Users, show: true },
     { path: '/promotions', title: 'Progression', icon: GraduationCap, show: current.platformRole === 'platform_admin' || current.memberships.some((membership) => membership.role === 'super_teacher') },
     { path: '/examinations', title: 'Examinations', icon: CalendarClock, show: true },
+    { path: '/analysis', title: 'Analysis', icon: BarChart3, show: true },
     { path: '/users', title: 'People', icon: Users, show: true },
     { path: '/activity', title: 'Activity', icon: Activity, show: true },
     { path: '/notifications', title: 'Notifications', icon: Bell, show: true },
@@ -180,11 +183,11 @@ function AppShell({ children }: { children: ReactNode }) {
       <Brand />
       <div className="workspace-switcher"><span className="school-mark"><Building2 size={17} /></span><span className="switcher-copy"><small>WORKSPACE</small><b>{current.platformRole === 'platform_admin' ? 'Platform administration' : current.memberships[0]?.schoolName ?? 'School workspace'}</b></span><ChevronDown size={14} /></div>
       <div className="nav-caption">WORKSPACE</div>
-      <nav className="side-nav">{links.map((item) => <Link key={item.path} href={item.path} className={`side-link ${location === item.path || (item.path === '/students' && location.startsWith('/students/')) || (item.path === '/examinations' && location.startsWith('/examinations/')) ? 'active' : ''}`} data-testid={`nav-${item.path.slice(1)}`} onClick={() => setMobileMenu(false)}><item.icon size={17} strokeWidth={1.8} /><span>{item.title}</span>{item.path === '/notifications' && <NotificationCount />}</Link>)}</nav>
+      <nav className="side-nav">{links.map((item) => <Link key={item.path} href={item.path} className={`side-link ${location === item.path || (item.path === '/students' && location.startsWith('/students/')) || (item.path === '/examinations' && location.startsWith('/examinations/')) || (item.path === '/analysis' && location.startsWith('/analysis/')) ? 'active' : ''}`} data-testid={`nav-${item.path.slice(1)}`} onClick={() => setMobileMenu(false)}><item.icon size={17} strokeWidth={1.8} /><span>{item.title}</span>{item.path === '/notifications' && <NotificationCount />}</Link>)}</nav>
       <div className="sidebar-bottom"><div className="secure-note"><span className={`health-mark ${health.data?.status === 'ok' ? 'healthy' : ''}`} /><div><b>{health.isError ? 'Connection unavailable' : 'Secure workspace'}</b><small>{health.data?.status === 'ok' ? 'All systems operational' : 'Protected access'}</small></div><ShieldCheck size={16} /></div><div className="profile-row"><div className="avatar">{initial}</div><div className="profile-copy"><b>{current.fullName || current.email}</b><small>{roleLabel(current)}</small></div><LogoutButton /></div></div>
     </aside>
     <div className="mobile-header"><button className="icon-button" onClick={() => setMobileMenu(!mobileMenu)} aria-label="Toggle navigation" data-testid="button-mobile-menu">{mobileMenu ? <X size={19} /> : <Menu size={19} />}</button><Brand compact /><div className="mobile-header-actions"><ThemeToggle dark={dark} toggle={toggle} /><Link href="/notifications" className="icon-button" aria-label="Notifications" data-testid="link-mobile-notifications"><Bell size={17} /></Link></div></div>
-    {mobileMenu && <div className="mobile-nav">{links.map((item) => <Link key={item.path} href={item.path} className={`side-link ${location === item.path || (item.path === '/students' && location.startsWith('/students/')) || (item.path === '/examinations' && location.startsWith('/examinations/')) ? 'active' : ''}`} data-testid={`mobile-nav-${item.path.slice(1)}`} onClick={() => setMobileMenu(false)}><item.icon size={17} /><span>{item.title}</span></Link>)}<LogoutButton /></div>}
+    {mobileMenu && <div className="mobile-nav">{links.map((item) => <Link key={item.path} href={item.path} className={`side-link ${location === item.path || (item.path === '/students' && location.startsWith('/students/')) || (item.path === '/examinations' && location.startsWith('/examinations/')) || (item.path === '/analysis' && location.startsWith('/analysis/')) ? 'active' : ''}`} data-testid={`mobile-nav-${item.path.slice(1)}`} onClick={() => setMobileMenu(false)}><item.icon size={17} /><span>{item.title}</span></Link>)}<LogoutButton /></div>}
     <main className="main-panel">
       <header className="topbar"><div className="breadcrumbs"><span>Matshwao</span><ChevronRight size={14} /><span>{links.find((item) => item.path === location)?.title ?? 'Workspace'}</span></div><div className="topbar-actions"><span className="school-context"><i /> {current.memberships[0]?.schoolName ?? 'Platform view'}</span><ThemeToggle dark={dark} toggle={toggle} /><Link href="/notifications" className="header-notifications" aria-label="Notifications" data-testid="link-notifications"><Bell size={18} /><NotificationCount /></Link><div className="top-avatar" title={current.fullName}>{initial}</div></div></header>
       <div className="page-content page-in">{children}</div>
@@ -429,6 +432,8 @@ function Router() {
     <Route path="/students/:studentId"><Protected><StudentsRoute /></Protected></Route>
     <Route path="/promotions"><Protected><PromotionsRoute /></Protected></Route>
     <Route path="/examinations"><Protected><ExaminationsRoute /></Protected></Route>
+    <Route path="/analysis"><Protected><AnalysisRoute /></Protected></Route>
+    <Route path="/analysis/compare"><Protected><ComparisonRoute /></Protected></Route>
     <Route path="/examinations/:examinationId/classes/:classId/marks">{(params) => <Protected><MarksRoute examinationId={params.examinationId} classId={params.classId} /></Protected>}</Route>
     <Route path="/examinations/:examinationId">{(params) => <Protected><ExaminationsRoute examinationId={params.examinationId} /></Protected>}</Route>
     <Route path="/users"><Protected><UsersPage /></Protected></Route>
@@ -438,6 +443,8 @@ function Router() {
   </Switch>;
 }
 function StudentsRoute() { return <StudentsPage current={useCurrentUser()} />; }
+function AnalysisRoute() { return <AnalysisPage current={useCurrentUser()} />; }
+function ComparisonRoute() { return <ExaminationComparisonPage current={useCurrentUser()} />; }
 function MarksRoute({ examinationId, classId }: { examinationId: string; classId: string }) { return <MarksEntryPage current={useCurrentUser()} examinationId={examinationId} classId={classId} />; }
 function ExaminationsRoute({ examinationId }: { examinationId?: string }) { return <ExaminationsPage current={useCurrentUser()} examinationId={examinationId} />; }
 function PromotionsRoute() { return <PromotionsPage current={useCurrentUser()} />; }

@@ -13,7 +13,9 @@ Matshwao is a multi-school examination management system for Botswana schools. I
 
 - Phase 5 adds online marks entry with an explicit Save button, backend mark validation, version-based concurrency control, a teacher dashboard, a central calculation engine, an immutable per-mark audit trail, and database-level protection of audit records.
 
-Analytics and report generation remain future phases. Examination results already recorded in the database can be viewed in a student's history.
+- Phase 6 adds a central, tested academic calculation engine and analysis for classes, standards, departments and the whole school: subject and overall (including and excluding CAPA) results, boys versus girls, grade distributions, configurable AB/ABC/DEU, class and subject rankings, examination comparison across years, configurable performance alerts, and snapshot-based historical integrity.
+
+Printed report generation remains a future phase. Examination results already recorded in the database can be viewed in a student's history.
 
 ## Roles and access
 
@@ -56,3 +58,7 @@ Examinations belong to an academic year and carry a mark-entry window: the perio
 ## Marks entry
 
 Only the teacher allocated to a class can enter marks for it, for every configured subject of that class, and only inside the examination's mark-entry window. A blank mark means not yet entered; zero is a real mark and is what a student who missed the examination receives. Marks are validated on the server (numeric, not negative, at most two decimals, not above the subject's configured maximum). Edits carry a version so simultaneous editing is reported as a conflict instead of silently overwriting. Every mark creation and change is recorded in an append-only audit trail. Marks entry requires an internet connection; there is no offline entry and no spreadsheet import.
+
+## Academic analysis
+
+All analysis uses one calculation engine. Blank marks are pending and never counted as zero; genuine zeros are assessed. Overall percentage is total obtained over total possible, and the excluding-CAPA overall removes CAPA from both. Results come from each examination's saved configuration, so later changes to grading or subject setup never alter a past examination. Super Teachers analyse everything; heads of department their department; allocated teachers their class, both only after results are published.

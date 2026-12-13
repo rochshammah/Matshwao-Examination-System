@@ -96,3 +96,16 @@ export const markAuditActionEnum = pgEnum("mark_audit_action", [
   "updated",
   "cleared",
 ]);
+
+export const alertMetricEnum = pgEnum("alert_metric", [
+  "subject_average",
+  "subject_ab_percent",
+  "subject_abc_percent",
+  "subject_deu_percent",
+  "overall_average",
+  "overall_average_excluding_capa",
+]);
+
+export const alertDirectionEnum = pgEnum("alert_direction", ["below", "above"]);
+export const alertLevelEnum = pgEnum("alert_level", ["class", "standard", "department", "school"]);
+export const alertSeverityEnum = pgEnum("alert_severity", ["warning", "critical"]);

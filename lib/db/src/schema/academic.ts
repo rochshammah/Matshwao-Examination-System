@@ -331,6 +331,12 @@ export type ExaminationConfigurationSnapshot = {
     includeInOverall: boolean;
   }>;
   gradeBoundaries: Array<{ grade: string; minimumPercent: number }>;
+  /**
+   * Which department each standard belonged to when the examination was
+   * created, so later re-assignment of a standard does not change historical
+   * department analysis. Absent on snapshots created before analysis existed.
+   */
+  standardDepartments?: Array<{ standardId: string; departmentId: string | null }>;
 };
 
 export const examinationConfigurationSnapshotsTable = pgTable(

@@ -87,6 +87,40 @@
 - The mark audit viewer shows the latest 500 changes per class.
 - `pnpm install` is needed once (vitest was added to the web app).
 
+## Completed in Phase 6
+
+- Central analysis engine (`analysisEngine.ts`, on `calculationEngine.ts`): one summariser behind every subject, overall, class, standard, department, school, comparison and alert figure. A scope is a set of students, so scopes cannot disagree.
+- Subject analysis (combined, boys, girls): assessed, pending, entered zero, totals, weighted average, highest, lowest, full grade distribution, AB/ABC/DEU, all with assessed-student denominators and counts beside percentages.
+- Overall including and excluding CAPA (CAPA removed from both marks and maximum), completeness (complete, incomplete, not started), overall grades from the examination's saved boundaries.
+- Missing marks: entered, entered-zero and pending shown separately; blank never becomes zero.
+- Analysis levels: class, standard, department, school, with permissions (Super Teacher everything; HOD their department; teacher their class; non-managers only after publication).
+- Rankings: percentage-based competition ranking; class ranking, subject ranking, and standard/department/school rankings by choosing a wider scope; incomplete overall results are unranked and shown as provisional.
+- Examination comparison across years with compatibility warnings (maximums, CAPA, grade scales, participants, unmatched subjects), covering subjects, overall, CAPA/non-CAPA, gender, grade distribution and classes.
+- Configurable AB/ABC/DEU definitions and Super Teacher-defined alert rules (no built-in thresholds), audited.
+- Historical integrity: analysis reads the examination snapshot, which now also records each standard's department.
+- Web: `/analysis` (Overview, Subjects with charts, Overall, Grades, Rankings, Alerts, Settings) and `/analysis/compare`.
+
+## Phase 6 verification
+
+- Workspace typecheck clean; web and API production builds succeeded.
+- 79 API unit tests (including 35 engine tests on a hand-built dataset with different maximums, CAPA, zeros, pending marks, ties and every gender), 97 integration tests and 28 web tests passed.
+- Integration tests compare the service's class, standard, department and school analysis with a brute-force calculation written independently of the engine, and prove school totals equal the sum of the classes.
+- Tests also cover: gender denominators, configurable bands, rankings and ties, alerts and thresholds, comparison across academic years (different maximums, participants and grade scales), settings and rules, and permissions over the real Express app (unpublished results, teacher own class, HOD own department, other schools, unauthenticated, cross-origin).
+- Historical integrity test changes grade boundaries, subject maximums, CAPA and overall flags and a standard's department after an examination exists, and shows its analysis and rankings are unchanged while a new examination uses the new setup.
+- Mutation trials (blank treated as zero, wrong denominators, sequential tie ranks, CAPA removed from maximum only, snapshot department mapping ignored, publication gate removed, teacher scope widened) each made tests fail.
+
+## Phase 6 limits and decisions to confirm
+
+- The new screens are typechecked, built and their formatting is unit tested, but have not been exercised in a signed-in browser (Clerk is not configured here). Please check each tab with real data.
+- Average percentage is weighted (total obtained over total possible); the plain mean of student percentages is also returned. They are equal when maximums are equal.
+- Highest and lowest are by percentage and shown with marks and maximum, because maximums can differ across standards.
+- Students counted: active or completed enrolments in participating classes, plus anyone with an entered mark.
+- Overall results exist only when every counted subject is entered. Rounding is applied only for display (one decimal).
+- AB/ABC/DEU definitions and alert rules apply when a report is viewed (they are reporting settings), unlike grades, maximums and CAPA, which are fixed per examination.
+- Comparison is for Super Teachers and heads of department; both examinations must be published for a head of department. Teachers cannot compare.
+- Examinations created before Phase 6 have no saved department membership, so their department analysis uses the current setup and says so.
+- Printed or exported reports are not part of this phase.
+
 ## Verification completed
 
 - Full workspace TypeScript check passed.
@@ -115,9 +149,9 @@
 
 - This workspace's existing database layer is Drizzle, not Prisma. Phase 1 preserves it rather than introducing a second ORM or replacing the scaffold.
 - Clerk manages passwords, resets, verification, and browser sessions; Matshwao stores application roles and school memberships.
-- Student profiles, enrolments, history, examination sessions, mark-entry windows, teacher allocations and monitoring are implemented. Online marks entry and the audit trail are implemented. Analytics and reporting remain future phases.
+- Student profiles, enrolments, history, examination sessions, mark-entry windows, teacher allocations and monitoring are implemented. Online marks entry and the audit trail are implemented. Academic analysis is implemented; printed reports remain a future phase.
 
 ## Next recommended phase
 
-After first-admin setup and signed-in verification, implement analytics and reports on the calculation engine (gated by result publication).
+After first-admin setup and signed-in verification, implement printable reports and exports on the analysis engine (gated by result publication).
 

@@ -1275,6 +1275,518 @@ export interface MarkAuditTrail {
   entries: MarkAuditEntry[];
 }
 
+export type AnalysisLevel = typeof AnalysisLevel[keyof typeof AnalysisLevel];
+
+
+export const AnalysisLevel = {
+  class: 'class',
+  standard: 'standard',
+  department: 'department',
+  school: 'school',
+} as const;
+
+export interface AnalysisScope {
+  level: AnalysisLevel;
+  /**
+     * The class
+     * @nullable
+     */
+  id?: string | null;
+}
+
+export interface AnalysisScopeOption {
+  level: AnalysisLevel;
+  /** @nullable */
+  id: string | null;
+  label: string;
+}
+
+export interface AnalysisExaminationSummary {
+  id: string;
+  name: string;
+  academicYearName: string;
+  status: ExaminationStatus;
+  resultsPublished: boolean;
+}
+
+export interface AnalysisSubjectOption {
+  subjectId: string;
+  subjectName: string;
+}
+
+export interface AnalysisScopes {
+  examination: AnalysisExaminationSummary;
+  available: boolean;
+  /** @nullable */
+  message: string | null;
+  scopes: AnalysisScopeOption[];
+  subjects: AnalysisSubjectOption[];
+}
+
+export interface AnalysisScopeSummary {
+  level: AnalysisLevel;
+  /** @nullable */
+  id: string | null;
+  label: string;
+  studentCount: number;
+  classCount: number;
+}
+
+export interface AnalysisRequest {
+  scope: AnalysisScope;
+}
+
+export interface GradeCount {
+  grade: string;
+  count: number;
+  /** @nullable */
+  percent: number | null;
+}
+
+export interface BandStat {
+  count: number;
+  /**
+     * Percentage of ASSESSED students.
+     * @nullable
+     */
+  percent: number | null;
+}
+
+export interface Extreme {
+  marks: number;
+  maximumMarks: number;
+  percentage: number;
+}
+
+export interface GroupStats {
+  expected: number;
+  /** Entered marks including genuine zeros; the denominator for every percentage. */
+  assessed: number;
+  enteredZero: number;
+  /** Blank marks. Not zero and not in any denominator. */
+  pending: number;
+  totalObtained: number;
+  totalPossible: number;
+  /** @nullable */
+  averagePercentage: number | null;
+  /** @nullable */
+  meanStudentPercentage: number | null;
+  highest: Extreme | null;
+  lowest: Extreme | null;
+  gradeDistribution: GradeCount[];
+  ab: BandStat;
+  abc: BandStat;
+  deu: BandStat;
+}
+
+export interface GenderBreakdown {
+  combined: GroupStats;
+  boys: GroupStats;
+  girls: GroupStats;
+  /** Students of another or unspecified gender (included in combined only). */
+  otherCount: number;
+}
+
+export interface SubjectAnalysis {
+  subjectId: string;
+  subjectName: string;
+  isCapa: boolean;
+  includeInOverall: boolean;
+  maximumMarks: number[];
+  mixedMaximums: boolean;
+  stats: GenderBreakdown;
+}
+
+export interface Completion {
+  students: number;
+  complete: number;
+  incomplete: number;
+  notStarted: number;
+}
+
+export interface OverallAnalysis {
+  includingCapa: GenderBreakdown;
+  excludingCapa: GenderBreakdown;
+  completionIncludingCapa: Completion;
+  completionExcludingCapa: Completion;
+}
+
+export interface MarkCounts {
+  expected: number;
+  /** Entered marks */
+  entered: number;
+  enteredZero: number;
+  pending: number;
+}
+
+export interface ClassAnalysis {
+  classId: string;
+  label: string;
+  standardNumber: number;
+  students: number;
+  overallIncludingCapa: GroupStats;
+  overallExcludingCapa: GroupStats;
+  completionIncludingCapa: Completion;
+}
+
+export interface GradeBoundaryRef {
+  grade: string;
+  minimumPercent: number;
+}
+
+export type AnalysisDefinitionsDepartmentMapping = typeof AnalysisDefinitionsDepartmentMapping[keyof typeof AnalysisDefinitionsDepartmentMapping];
+
+
+export const AnalysisDefinitionsDepartmentMapping = {
+  snapshot: 'snapshot',
+  current: 'current',
+} as const;
+
+export interface AnalysisDefinitions {
+  ab: string[];
+  abc: string[];
+  deu: string[];
+  isDefault: boolean;
+  /** The examination's own saved grade boundaries. */
+  gradeBoundaries: GradeBoundaryRef[];
+  departmentMapping: AnalysisDefinitionsDepartmentMapping;
+}
+
+export interface AnalysisReport {
+  examination: AnalysisExaminationSummary;
+  scope: AnalysisScopeSummary;
+  definitions: AnalysisDefinitions;
+  markCounts: MarkCounts;
+  subjects: SubjectAnalysis[];
+  overall: OverallAnalysis;
+  classes: ClassAnalysis[];
+}
+
+export interface RankingRequest {
+  scope: AnalysisScope;
+  /**
+     * When set
+     * @nullable
+     */
+  subjectId?: string | null;
+}
+
+export interface OverallBrief {
+  totalObtained: number;
+  totalPossible: number;
+  /**
+     * Final percentage; null until every counted subject is entered.
+     * @nullable
+     */
+  percentage: number | null;
+  /**
+     * Percentage over the marks entered so far. Never final.
+     * @nullable
+     */
+  provisionalPercentage: number | null;
+  /** @nullable */
+  grade: string | null;
+  complete: boolean;
+  pendingSubjects: number;
+}
+
+export interface RankingRow {
+  /**
+     * Competition rank within the selected scope; null when not rankable.
+     * @nullable
+     */
+  rank: number | null;
+  /** @nullable */
+  rankExcludingCapa: number | null;
+  /** @nullable */
+  classRank: number | null;
+  studentId: string;
+  studentNumber: string;
+  fullName: string;
+  gender: string;
+  classId: string;
+  classLabel: string;
+  overallIncludingCapa: OverallBrief | null;
+  overallExcludingCapa: OverallBrief | null;
+  /** @nullable */
+  subjectMarks: number | null;
+  /** @nullable */
+  subjectMaximum: number | null;
+  /** @nullable */
+  subjectPercentage: number | null;
+  /** @nullable */
+  subjectGrade: string | null;
+}
+
+export type RankingResultKind = typeof RankingResultKind[keyof typeof RankingResultKind];
+
+
+export const RankingResultKind = {
+  overall: 'overall',
+  subject: 'subject',
+} as const;
+
+export interface RankingResult {
+  kind: RankingResultKind;
+  examination: AnalysisExaminationSummary;
+  scope: AnalysisScopeSummary;
+  subject: AnalysisSubjectOption | null;
+  rankedCount: number;
+  unrankedCount: number;
+  rows: RankingRow[];
+}
+
+export type AlertMetric = typeof AlertMetric[keyof typeof AlertMetric];
+
+
+export const AlertMetric = {
+  subject_average: 'subject_average',
+  subject_ab_percent: 'subject_ab_percent',
+  subject_abc_percent: 'subject_abc_percent',
+  subject_deu_percent: 'subject_deu_percent',
+  overall_average: 'overall_average',
+  overall_average_excluding_capa: 'overall_average_excluding_capa',
+} as const;
+
+export type AlertRuleInputDirection = typeof AlertRuleInputDirection[keyof typeof AlertRuleInputDirection];
+
+
+export const AlertRuleInputDirection = {
+  below: 'below',
+  above: 'above',
+} as const;
+
+export type AlertRuleInputSeverity = typeof AlertRuleInputSeverity[keyof typeof AlertRuleInputSeverity];
+
+
+export const AlertRuleInputSeverity = {
+  warning: 'warning',
+  critical: 'critical',
+} as const;
+
+export interface AlertRuleInput {
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  metric: AlertMetric;
+  direction: AlertRuleInputDirection;
+  /**
+     * @minimum 0
+     * @maximum 100
+     */
+  threshold: number;
+  level: AnalysisLevel;
+  /** @nullable */
+  subjectId?: string | null;
+  /** @minimum 1 */
+  minimumAssessed: number;
+  severity: AlertRuleInputSeverity;
+  isActive: boolean;
+}
+
+export type AlertRuleDirection = typeof AlertRuleDirection[keyof typeof AlertRuleDirection];
+
+
+export const AlertRuleDirection = {
+  below: 'below',
+  above: 'above',
+} as const;
+
+export type AlertRuleSeverity = typeof AlertRuleSeverity[keyof typeof AlertRuleSeverity];
+
+
+export const AlertRuleSeverity = {
+  warning: 'warning',
+  critical: 'critical',
+} as const;
+
+export interface AlertRule {
+  id: string;
+  name: string;
+  metric: AlertMetric;
+  direction: AlertRuleDirection;
+  threshold: number;
+  level: AnalysisLevel;
+  /** @nullable */
+  subjectId: string | null;
+  minimumAssessed: number;
+  severity: AlertRuleSeverity;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type PerformanceAlertSeverity = typeof PerformanceAlertSeverity[keyof typeof PerformanceAlertSeverity];
+
+
+export const PerformanceAlertSeverity = {
+  warning: 'warning',
+  critical: 'critical',
+} as const;
+
+export type PerformanceAlertDirection = typeof PerformanceAlertDirection[keyof typeof PerformanceAlertDirection];
+
+
+export const PerformanceAlertDirection = {
+  below: 'below',
+  above: 'above',
+} as const;
+
+export interface PerformanceAlert {
+  ruleId: string;
+  ruleName: string;
+  severity: PerformanceAlertSeverity;
+  metric: AlertMetric;
+  direction: PerformanceAlertDirection;
+  threshold: number;
+  level: AnalysisLevel;
+  /** @nullable */
+  targetId: string | null;
+  targetLabel: string;
+  /** @nullable */
+  subjectId: string | null;
+  /** @nullable */
+  subjectName: string | null;
+  value: number;
+  assessed: number;
+}
+
+export interface PerformanceAlerts {
+  examination: AnalysisExaminationSummary;
+  rulesEvaluated: number;
+  generatedAt: string;
+  alerts: PerformanceAlert[];
+}
+
+export interface GradeGroups {
+  /** @minItems 1 */
+  ab: string[];
+  /** @minItems 1 */
+  abc: string[];
+  /** @minItems 1 */
+  deu: string[];
+}
+
+export interface AnalysisSettings {
+  ab: string[];
+  abc: string[];
+  deu: string[];
+  isDefault: boolean;
+}
+
+export interface ComparisonRequest {
+  baseExaminationId: string;
+  otherExaminationId: string;
+  scope: AnalysisScope;
+}
+
+export interface Delta {
+  /** @nullable */
+  base: number | null;
+  /** @nullable */
+  other: number | null;
+  /**
+     * other minus base
+     * @nullable
+     */
+  change: number | null;
+}
+
+export interface AssessedPair {
+  base: number;
+  other: number;
+}
+
+export interface SubjectComparison {
+  subjectId: string;
+  subjectName: string;
+  baseMaximums: number[];
+  otherMaximums: number[];
+  maximumsDiffer: boolean;
+  capaDiffers: boolean;
+  includeInOverallDiffers: boolean;
+  baseAssessed: number;
+  otherAssessed: number;
+  average: Delta;
+  abPercent: Delta;
+  abcPercent: Delta;
+  deuPercent: Delta;
+  boysAverage: Delta;
+  girlsAverage: Delta;
+  boysAssessed: AssessedPair;
+  girlsAssessed: AssessedPair;
+}
+
+export interface ComparisonOverall {
+  includingCapa: Delta;
+  excludingCapa: Delta;
+  boysIncludingCapa: Delta;
+  girlsIncludingCapa: Delta;
+  boysExcludingCapa: Delta;
+  girlsExcludingCapa: Delta;
+}
+
+export interface GradeComparison {
+  grade: string;
+  baseCount: number;
+  otherCount: number;
+  /** @nullable */
+  basePercent: number | null;
+  /** @nullable */
+  otherPercent: number | null;
+}
+
+export interface ClassComparison {
+  classId: string;
+  label: string;
+  baseStudents: number;
+  otherStudents: number;
+  including: Delta;
+  excluding: Delta;
+}
+
+export interface ComparisonParticipation {
+  baseStudents: number;
+  otherStudents: number;
+  baseOverallAssessed: number;
+  otherOverallAssessed: number;
+}
+
+export interface ComparisonExaminationRef {
+  id: string;
+  name: string;
+  academicYearName: string;
+  status: ExaminationStatus;
+  resultsPublished: boolean;
+  classCount: number;
+}
+
+export type ExaminationComparisonDefinitions = {
+  ab: string[];
+  abc: string[];
+  deu: string[];
+  isDefault: boolean;
+};
+
+export interface ExaminationComparison {
+  base: ComparisonExaminationRef;
+  other: ComparisonExaminationRef;
+  scope: AnalysisScopeSummary;
+  definitions: ExaminationComparisonDefinitions;
+  gradeScalesMatch: boolean;
+  overallComparable: boolean;
+  warnings: string[];
+  subjects: SubjectComparison[];
+  onlyInBase: string[];
+  onlyInOther: string[];
+  overall: ComparisonOverall;
+  gradeDistribution: GradeComparison[];
+  classes: ClassComparison[];
+  participation: ComparisonParticipation;
+}
+
 /**
  * Invalid request
  */

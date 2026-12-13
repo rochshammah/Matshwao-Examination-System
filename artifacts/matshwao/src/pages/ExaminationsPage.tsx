@@ -39,20 +39,9 @@ import {
 } from "lucide-react";
 import { Modal, PhaseBadge, ProgressBar, errorMessage, formatWhen, toLocalInput } from "./examinationUi";
 import TeacherWorkspace from "./TeacherWorkspace";
+import { useSchoolScope } from "./schoolScope";
 
 type Props = { current: CurrentUser; examinationId?: string };
-
-function useSchoolScope(current: CurrentUser) {
-  const admin = current.platformRole === "platform_admin";
-  const schools = useGetSchools({ status: "active" }, { query: { queryKey: getGetSchoolsQueryKey({ status: "active" }), enabled: admin } });
-  const [selected, setSelected] = useState("");
-  const memberships = current.memberships;
-  const preferred = memberships.find((m) => m.role === "super_teacher")?.schoolId ?? memberships[0]?.schoolId ?? "";
-  const options = admin ? (schools.data ?? []).map((s) => ({ id: s.id, name: s.name })) : memberships.map((m) => ({ id: m.schoolId, name: m.schoolName }));
-  const schoolId = options.some((o) => o.id === selected) ? selected : admin ? "" : preferred;
-  const role = admin ? "super_teacher" : memberships.find((m) => m.schoolId === schoolId)?.role;
-  return { schoolId, setSelected, options, canManage: admin || role === "super_teacher", role, loading: admin && schools.isLoading };
-}
 
 export default function ExaminationsPage({ current, examinationId }: Props) {
   const scope = useSchoolScope(current);

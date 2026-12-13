@@ -243,9 +243,17 @@ export async function buildExaminationConfiguration(
     });
   }
 
+  const schoolStandards = await tx
+    .select({ id: standardsTable.id, departmentId: standardsTable.departmentId })
+    .from(standardsTable)
+    .where(eq(standardsTable.schoolId, input.schoolId));
   const configuration = {
     subjects: Array.from(subjectByAssignment.values()),
     gradeBoundaries,
+    standardDepartments: schoolStandards.map((standard) => ({
+      standardId: standard.id,
+      departmentId: standard.departmentId,
+    })),
   };
   const participatingSubjectIds = [
     ...new Set(configuration.subjects.map((subject) => subject.subjectId)),

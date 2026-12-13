@@ -28,11 +28,18 @@ import type {
   AcademicConfiguration,
   AcademicYearInput,
   ActivityItem,
+  AlertRule,
+  AlertRuleInput,
   AllocationChangeInput,
   AllocationInput,
   AllocationResult,
+  AnalysisReport,
+  AnalysisRequest,
+  AnalysisScopes,
+  AnalysisSettings,
   BadRequestResponse,
   ClassStatusUpdate,
+  ComparisonRequest,
   CurrentUser,
   DashboardSummary,
   DeadlineChangeInput,
@@ -40,6 +47,7 @@ import type {
   Error,
   Examination,
   ExaminationClass,
+  ExaminationComparison,
   ExaminationDetail,
   ExaminationInput,
   ExaminationMonitoring,
@@ -53,6 +61,7 @@ import type {
   GetStudentsParams,
   GetUsersParams,
   GradeBoundariesUpdate,
+  GradeGroups,
   HealthStatus,
   ManagedMembership,
   ManagedUser,
@@ -62,11 +71,14 @@ import type {
   MarksSheet,
   NotFoundResponse,
   Notification,
+  PerformanceAlerts,
   PossibleStudentMatch,
   PossibleStudentMatchesError,
   PromotionInput,
   PromotionPreview,
   PromotionResult,
+  RankingRequest,
+  RankingResult,
   ResultsVisibilityInput,
   SaveMarksInput,
   SaveMarksResult,
@@ -4732,4 +4744,1044 @@ export function useGetMarkAuditTrail<TData = Awaited<ReturnType<typeof getMarkAu
 
 
 
+
+export const getListAnalysisScopesUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/analysis-scopes`
+}
+
+/**
+ * Super Teachers see everything. Heads of department see their department; teachers see their allocated classes. Non-managers see nothing until the Super Teacher publishes the examination's results.
+ * @summary The classes, standards, departments and school-wide scopes the signed-in user may analyse
+ */
+export const listAnalysisScopes = async (schoolId: string,
+    examinationId: string, options?: Parameters<typeof customFetch>[1]): Promise<AnalysisScopes> => {
+
+  return customFetch<AnalysisScopes>(getListAnalysisScopesUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAnalysisScopesQueryKey = (schoolId: string,
+    examinationId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examinations/${examinationId}/analysis-scopes`
+    ] as const;
+    }
+
+
+export const getListAnalysisScopesQueryOptions = <TData = Awaited<ReturnType<typeof listAnalysisScopes>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAnalysisScopes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAnalysisScopesQueryKey(schoolId,examinationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAnalysisScopes>>> = ({ signal }) => listAnalysisScopes(schoolId,examinationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined && examinationId !== null && examinationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAnalysisScopes>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAnalysisScopesQueryResult = NonNullable<Awaited<ReturnType<typeof listAnalysisScopes>>>
+export type ListAnalysisScopesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+export function useListAnalysisScopes<TData = Awaited<ReturnType<typeof listAnalysisScopes>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAnalysisScopes>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAnalysisScopes>>,
+          TError,
+          Awaited<ReturnType<typeof listAnalysisScopes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAnalysisScopes<TData = Awaited<ReturnType<typeof listAnalysisScopes>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAnalysisScopes>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAnalysisScopes>>,
+          TError,
+          Awaited<ReturnType<typeof listAnalysisScopes>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAnalysisScopes<TData = Awaited<ReturnType<typeof listAnalysisScopes>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAnalysisScopes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The classes, standards, departments and school-wide scopes the signed-in user may analyse
+ */
+
+export function useListAnalysisScopes<TData = Awaited<ReturnType<typeof listAnalysisScopes>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAnalysisScopes>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAnalysisScopesQueryOptions(schoolId,examinationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetExaminationAnalysisUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/analysis`
+}
+
+/**
+ * A read-only query (POST because it takes a body). Every scope is computed by the same calculation engine.
+ * @summary Subject, overall, gender and grade analysis for a class, standard, department or the whole school
+ */
+export const getExaminationAnalysis = async (schoolId: string,
+    examinationId: string,
+    analysisRequest: AnalysisRequest, options?: Parameters<typeof customFetch>[1]): Promise<AnalysisReport> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AnalysisReport>(getGetExaminationAnalysisUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(analysisRequest)
+  }
+);}
+
+
+
+
+
+export const getGetExaminationAnalysisMutationKey = () => ['getExaminationAnalysis'] as const;
+
+export const getGetExaminationAnalysisMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getExaminationAnalysis>>, TError,GetExaminationAnalysisMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getExaminationAnalysis>>, TError,GetExaminationAnalysisMutationVariables, TContext> => {
+
+const mutationKey = getGetExaminationAnalysisMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getExaminationAnalysis>>, GetExaminationAnalysisMutationVariables> = (props) => {
+          const {schoolId,examinationId,data} = props ?? {};
+
+          return  getExaminationAnalysis(schoolId,examinationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetExaminationAnalysisMutationResult = NonNullable<Awaited<ReturnType<typeof getExaminationAnalysis>>>
+    export type GetExaminationAnalysisMutationBody = BodyType<AnalysisRequest>
+    export type GetExaminationAnalysisMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type GetExaminationAnalysisMutationVariables = {schoolId: string;examinationId: string;data: BodyType<AnalysisRequest>}
+
+    /**
+ * @summary Subject, overall, gender and grade analysis for a class, standard, department or the whole school
+ */
+export const useGetExaminationAnalysis = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getExaminationAnalysis>>, TError,GetExaminationAnalysisMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getExaminationAnalysis>>,
+        TError,
+        GetExaminationAnalysisMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetExaminationAnalysisMutationOptions(options), queryClient);
+    }
+
+export const getGetExaminationRankingsUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/rankings`
+}
+
+/**
+ * Competition ranking on percentages. Students whose result is incomplete are not ranked.
+ * @summary Overall (class or wider) ranking, or a subject ranking when subjectId is given
+ */
+export const getExaminationRankings = async (schoolId: string,
+    examinationId: string,
+    rankingRequest: RankingRequest, options?: Parameters<typeof customFetch>[1]): Promise<RankingResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<RankingResult>(getGetExaminationRankingsUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(rankingRequest)
+  }
+);}
+
+
+
+
+
+export const getGetExaminationRankingsMutationKey = () => ['getExaminationRankings'] as const;
+
+export const getGetExaminationRankingsMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getExaminationRankings>>, TError,GetExaminationRankingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getExaminationRankings>>, TError,GetExaminationRankingsMutationVariables, TContext> => {
+
+const mutationKey = getGetExaminationRankingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getExaminationRankings>>, GetExaminationRankingsMutationVariables> = (props) => {
+          const {schoolId,examinationId,data} = props ?? {};
+
+          return  getExaminationRankings(schoolId,examinationId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetExaminationRankingsMutationResult = NonNullable<Awaited<ReturnType<typeof getExaminationRankings>>>
+    export type GetExaminationRankingsMutationBody = BodyType<RankingRequest>
+    export type GetExaminationRankingsMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type GetExaminationRankingsMutationVariables = {schoolId: string;examinationId: string;data: BodyType<RankingRequest>}
+
+    /**
+ * @summary Overall (class or wider) ranking, or a subject ranking when subjectId is given
+ */
+export const useGetExaminationRankings = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getExaminationRankings>>, TError,GetExaminationRankingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getExaminationRankings>>,
+        TError,
+        GetExaminationRankingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetExaminationRankingsMutationOptions(options), queryClient);
+    }
+
+export const getGetPerformanceAlertsUrl = (schoolId: string,
+    examinationId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/examinations/${examinationId}/performance-alerts`
+}
+
+/**
+ * @summary Alerts raised by the school's configured thresholds (Super Teacher, head of department)
+ */
+export const getPerformanceAlerts = async (schoolId: string,
+    examinationId: string, options?: Parameters<typeof customFetch>[1]): Promise<PerformanceAlerts> => {
+
+  return customFetch<PerformanceAlerts>(getGetPerformanceAlertsUrl(schoolId,examinationId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPerformanceAlertsQueryKey = (schoolId: string,
+    examinationId: string,) => {
+    return [
+    `/api/schools/${schoolId}/examinations/${examinationId}/performance-alerts`
+    ] as const;
+    }
+
+
+export const getGetPerformanceAlertsQueryOptions = <TData = Awaited<ReturnType<typeof getPerformanceAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerformanceAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPerformanceAlertsQueryKey(schoolId,examinationId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPerformanceAlerts>>> = ({ signal }) => getPerformanceAlerts(schoolId,examinationId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined && examinationId !== null && examinationId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPerformanceAlerts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPerformanceAlertsQueryResult = NonNullable<Awaited<ReturnType<typeof getPerformanceAlerts>>>
+export type GetPerformanceAlertsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+
+
+export function useGetPerformanceAlerts<TData = Awaited<ReturnType<typeof getPerformanceAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerformanceAlerts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPerformanceAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof getPerformanceAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPerformanceAlerts<TData = Awaited<ReturnType<typeof getPerformanceAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerformanceAlerts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPerformanceAlerts>>,
+          TError,
+          Awaited<ReturnType<typeof getPerformanceAlerts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPerformanceAlerts<TData = Awaited<ReturnType<typeof getPerformanceAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerformanceAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Alerts raised by the school's configured thresholds (Super Teacher, head of department)
+ */
+
+export function useGetPerformanceAlerts<TData = Awaited<ReturnType<typeof getPerformanceAlerts>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>>(
+ schoolId: string,
+    examinationId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPerformanceAlerts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPerformanceAlertsQueryOptions(schoolId,examinationId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCompareExaminationsUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/analysis/comparisons`
+}
+
+/**
+ * Only subjects present in both are compared. Differences in maximum marks, CAPA settings, grade boundaries and participants are reported as warnings.
+ * @summary Compare two examinations (for example across academic years)
+ */
+export const compareExaminations = async (schoolId: string,
+    comparisonRequest: ComparisonRequest, options?: Parameters<typeof customFetch>[1]): Promise<ExaminationComparison> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<ExaminationComparison>(getCompareExaminationsUrl(schoolId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(comparisonRequest)
+  }
+);}
+
+
+
+
+
+export const getCompareExaminationsMutationKey = () => ['compareExaminations'] as const;
+
+export const getCompareExaminationsMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof compareExaminations>>, TError,CompareExaminationsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof compareExaminations>>, TError,CompareExaminationsMutationVariables, TContext> => {
+
+const mutationKey = getCompareExaminationsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof compareExaminations>>, CompareExaminationsMutationVariables> = (props) => {
+          const {schoolId,data} = props ?? {};
+
+          return  compareExaminations(schoolId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CompareExaminationsMutationResult = NonNullable<Awaited<ReturnType<typeof compareExaminations>>>
+    export type CompareExaminationsMutationBody = BodyType<ComparisonRequest>
+    export type CompareExaminationsMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type CompareExaminationsMutationVariables = {schoolId: string;data: BodyType<ComparisonRequest>}
+
+    /**
+ * @summary Compare two examinations (for example across academic years)
+ */
+export const useCompareExaminations = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof compareExaminations>>, TError,CompareExaminationsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof compareExaminations>>,
+        TError,
+        CompareExaminationsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCompareExaminationsMutationOptions(options), queryClient);
+    }
+
+export const getGetAnalysisSettingsUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/analysis-settings`
+}
+
+/**
+ * @summary AB, ABC and DEU grade-group definitions
+ */
+export const getAnalysisSettings = async (schoolId: string, options?: Parameters<typeof customFetch>[1]): Promise<AnalysisSettings> => {
+
+  return customFetch<AnalysisSettings>(getGetAnalysisSettingsUrl(schoolId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAnalysisSettingsQueryKey = (schoolId: string,) => {
+    return [
+    `/api/schools/${schoolId}/analysis-settings`
+    ] as const;
+    }
+
+
+export const getGetAnalysisSettingsQueryOptions = <TData = Awaited<ReturnType<typeof getAnalysisSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalysisSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAnalysisSettingsQueryKey(schoolId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnalysisSettings>>> = ({ signal }) => getAnalysisSettings(schoolId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAnalysisSettings>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAnalysisSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getAnalysisSettings>>>
+export type GetAnalysisSettingsQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useGetAnalysisSettings<TData = Awaited<ReturnType<typeof getAnalysisSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalysisSettings>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAnalysisSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAnalysisSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAnalysisSettings<TData = Awaited<ReturnType<typeof getAnalysisSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalysisSettings>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAnalysisSettings>>,
+          TError,
+          Awaited<ReturnType<typeof getAnalysisSettings>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAnalysisSettings<TData = Awaited<ReturnType<typeof getAnalysisSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalysisSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary AB, ABC and DEU grade-group definitions
+ */
+
+export function useGetAnalysisSettings<TData = Awaited<ReturnType<typeof getAnalysisSettings>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalysisSettings>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAnalysisSettingsQueryOptions(schoolId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSaveAnalysisSettingsUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/analysis-settings`
+}
+
+/**
+ * @summary Change the AB, ABC and DEU definitions (Super Teacher)
+ */
+export const saveAnalysisSettings = async (schoolId: string,
+    gradeGroups: GradeGroups, options?: Parameters<typeof customFetch>[1]): Promise<AnalysisSettings> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AnalysisSettings>(getSaveAnalysisSettingsUrl(schoolId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(gradeGroups)
+  }
+);}
+
+
+
+
+
+export const getSaveAnalysisSettingsMutationKey = () => ['saveAnalysisSettings'] as const;
+
+export const getSaveAnalysisSettingsMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAnalysisSettings>>, TError,SaveAnalysisSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveAnalysisSettings>>, TError,SaveAnalysisSettingsMutationVariables, TContext> => {
+
+const mutationKey = getSaveAnalysisSettingsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveAnalysisSettings>>, SaveAnalysisSettingsMutationVariables> = (props) => {
+          const {schoolId,data} = props ?? {};
+
+          return  saveAnalysisSettings(schoolId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveAnalysisSettingsMutationResult = NonNullable<Awaited<ReturnType<typeof saveAnalysisSettings>>>
+    export type SaveAnalysisSettingsMutationBody = BodyType<GradeGroups>
+    export type SaveAnalysisSettingsMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type SaveAnalysisSettingsMutationVariables = {schoolId: string;data: BodyType<GradeGroups>}
+
+    /**
+ * @summary Change the AB, ABC and DEU definitions (Super Teacher)
+ */
+export const useSaveAnalysisSettings = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveAnalysisSettings>>, TError,SaveAnalysisSettingsMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveAnalysisSettings>>,
+        TError,
+        SaveAnalysisSettingsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveAnalysisSettingsMutationOptions(options), queryClient);
+    }
+
+export const getListAlertRulesUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/alert-rules`
+}
+
+/**
+ * @summary Performance alert thresholds (Super Teacher)
+ */
+export const listAlertRules = async (schoolId: string, options?: Parameters<typeof customFetch>[1]): Promise<AlertRule[]> => {
+
+  return customFetch<AlertRule[]>(getListAlertRulesUrl(schoolId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAlertRulesQueryKey = (schoolId: string,) => {
+    return [
+    `/api/schools/${schoolId}/alert-rules`
+    ] as const;
+    }
+
+
+export const getListAlertRulesQueryOptions = <TData = Awaited<ReturnType<typeof listAlertRules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertRules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAlertRulesQueryKey(schoolId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAlertRules>>> = ({ signal }) => listAlertRules(schoolId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: schoolId !== null && schoolId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAlertRules>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAlertRulesQueryResult = NonNullable<Awaited<ReturnType<typeof listAlertRules>>>
+export type ListAlertRulesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListAlertRules<TData = Awaited<ReturnType<typeof listAlertRules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertRules>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAlertRules>>,
+          TError,
+          Awaited<ReturnType<typeof listAlertRules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAlertRules<TData = Awaited<ReturnType<typeof listAlertRules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertRules>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAlertRules>>,
+          TError,
+          Awaited<ReturnType<typeof listAlertRules>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAlertRules<TData = Awaited<ReturnType<typeof listAlertRules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertRules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Performance alert thresholds (Super Teacher)
+ */
+
+export function useListAlertRules<TData = Awaited<ReturnType<typeof listAlertRules>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+ schoolId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAlertRules>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAlertRulesQueryOptions(schoolId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateAlertRuleUrl = (schoolId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/alert-rules`
+}
+
+/**
+ * @summary Define a performance alert threshold (Super Teacher)
+ */
+export const createAlertRule = async (schoolId: string,
+    alertRuleInput: AlertRuleInput, options?: Parameters<typeof customFetch>[1]): Promise<AlertRule> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AlertRule>(getCreateAlertRuleUrl(schoolId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(alertRuleInput)
+  }
+);}
+
+
+
+
+
+export const getCreateAlertRuleMutationKey = () => ['createAlertRule'] as const;
+
+export const getCreateAlertRuleMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAlertRule>>, TError,CreateAlertRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createAlertRule>>, TError,CreateAlertRuleMutationVariables, TContext> => {
+
+const mutationKey = getCreateAlertRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createAlertRule>>, CreateAlertRuleMutationVariables> = (props) => {
+          const {schoolId,data} = props ?? {};
+
+          return  createAlertRule(schoolId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateAlertRuleMutationResult = NonNullable<Awaited<ReturnType<typeof createAlertRule>>>
+    export type CreateAlertRuleMutationBody = BodyType<AlertRuleInput>
+    export type CreateAlertRuleMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type CreateAlertRuleMutationVariables = {schoolId: string;data: BodyType<AlertRuleInput>}
+
+    /**
+ * @summary Define a performance alert threshold (Super Teacher)
+ */
+export const useCreateAlertRule = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createAlertRule>>, TError,CreateAlertRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createAlertRule>>,
+        TError,
+        CreateAlertRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateAlertRuleMutationOptions(options), queryClient);
+    }
+
+export const getUpdateAlertRuleUrl = (schoolId: string,
+    ruleId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/alert-rules/${ruleId}`
+}
+
+/**
+ * @summary Change an alert threshold (Super Teacher)
+ */
+export const updateAlertRule = async (schoolId: string,
+    ruleId: string,
+    alertRuleInput: AlertRuleInput, options?: Parameters<typeof customFetch>[1]): Promise<AlertRule> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AlertRule>(getUpdateAlertRuleUrl(schoolId,ruleId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(alertRuleInput)
+  }
+);}
+
+
+
+
+
+export const getUpdateAlertRuleMutationKey = () => ['updateAlertRule'] as const;
+
+export const getUpdateAlertRuleMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAlertRule>>, TError,UpdateAlertRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAlertRule>>, TError,UpdateAlertRuleMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAlertRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAlertRule>>, UpdateAlertRuleMutationVariables> = (props) => {
+          const {schoolId,ruleId,data} = props ?? {};
+
+          return  updateAlertRule(schoolId,ruleId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAlertRuleMutationResult = NonNullable<Awaited<ReturnType<typeof updateAlertRule>>>
+    export type UpdateAlertRuleMutationBody = BodyType<AlertRuleInput>
+    export type UpdateAlertRuleMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateAlertRuleMutationVariables = {schoolId: string;ruleId: string;data: BodyType<AlertRuleInput>}
+
+    /**
+ * @summary Change an alert threshold (Super Teacher)
+ */
+export const useUpdateAlertRule = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAlertRule>>, TError,UpdateAlertRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAlertRule>>,
+        TError,
+        UpdateAlertRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAlertRuleMutationOptions(options), queryClient);
+    }
+
+export const getDeleteAlertRuleUrl = (schoolId: string,
+    ruleId: string,) => {
+
+
+
+
+  return `/api/schools/${schoolId}/alert-rules/${ruleId}`
+}
+
+/**
+ * @summary Delete an alert threshold (Super Teacher)
+ */
+export const deleteAlertRule = async (schoolId: string,
+    ruleId: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteAlertRuleUrl(schoolId,ruleId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteAlertRuleMutationKey = () => ['deleteAlertRule'] as const;
+
+export const getDeleteAlertRuleMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAlertRule>>, TError,DeleteAlertRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteAlertRule>>, TError,DeleteAlertRuleMutationVariables, TContext> => {
+
+const mutationKey = getDeleteAlertRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteAlertRule>>, DeleteAlertRuleMutationVariables> = (props) => {
+          const {schoolId,ruleId} = props ?? {};
+
+          return  deleteAlertRule(schoolId,ruleId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteAlertRuleMutationResult = NonNullable<Awaited<ReturnType<typeof deleteAlertRule>>>
+
+    export type DeleteAlertRuleMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type DeleteAlertRuleMutationVariables = {schoolId: string;ruleId: string}
+
+    /**
+ * @summary Delete an alert threshold (Super Teacher)
+ */
+export const useDeleteAlertRule = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteAlertRule>>, TError,DeleteAlertRuleMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteAlertRule>>,
+        TError,
+        DeleteAlertRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteAlertRuleMutationOptions(options), queryClient);
+    }
 

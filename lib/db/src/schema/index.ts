@@ -30,3 +30,4 @@ export * from "./students";
 export * from "./student-enrollments";
 export * from "./student-examinations";
 export * from "./examination-management";
+export * from "./analysis-settings";
